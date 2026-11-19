@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import GithubStarButton from './GithubStarButton';
+//import GithubStarButton from './GithubStarButton';
 
 const Navbar = () => {
   return (
@@ -23,9 +23,9 @@ const Navbar = () => {
         </Link>
 
         {/* Dedicated Space for GitHub Button on the Right */}
-        <div className="flex items-center gap-3">
+        {/*<div className="flex items-center gap-3">
           <GithubStarButton />
-        </div>
+        </div>*/}
       </div>
     </header>
   );

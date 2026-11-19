@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+/*import React, { useState, useEffect } from 'react';
 import { Star, Loader2 } from 'lucide-react';
 
 const GithubStarButton = ({ className = '' }) => {
@@ -7,7 +7,7 @@ const GithubStarButton = ({ className = '' }) => {
   useEffect(() => {
     const fetchStars = async () => {
       try {
-        const response = await fetch('https://api.github.com/repos/Shaurya01836/ipl-auction');
+        const response = await fetch('https://api.github.com/repos/karubhuktha/ipl-auction');
         const data = await response.json();
         if (data.stargazers_count !== undefined) {
           const count = data.stargazers_count;
@@ -28,7 +28,7 @@ const GithubStarButton = ({ className = '' }) => {
 
   return (
     <a
-      href="https://github.com/Shaurya01836/ipl-auction"
+      href="https://github.com/karubhuktha/ipl-auction"
       target="_blank"
       rel="noopener noreferrer"
       aria-label="View on GitHub"
@@ -54,3 +54,4 @@ const GithubStarButton = ({ className = '' }) => {
 };
 
 export default GithubStarButton;
+*/
