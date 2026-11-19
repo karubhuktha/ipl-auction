@@ -1,0 +1,324 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
+
+:root {
+  --bg-gradient-top: #0a0b0e;
+  --bg-gradient-bottom: #060607;
+  --bg-charcoal-vignette: rgba(0, 0, 0, 0.55);
+}
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system;
+  --color-ipl-blue: #0b0e1e;
+  --color-ipl-gold: #d4af37;
+  --color-ipl-dark: #0b0e1e;
+  --color-page-bg-top: var(--bg-gradient-top, #12141a);
+  --color-page-bg-bottom: var(--bg-gradient-bottom, #0c0e13);
+}
+
+/* Desktop compact mode: the 125% browser-zoom view (roughly 1200px CSS wide)
+   and narrow laptops land below 1280px. From 1280px up the room keeps the
+   original desktop layout. Mobile (<768px) keeps its own sizing. */
+@custom-variant compact (@media (min-width: 768px) and (max-width: 1279.98px));
+
+/* ── Mobile-safe full viewport height ───────────────────────────────────────
+   Uses the dynamic viewport height (dvh) so bottom-fixed chrome such as the
+   auction room's mobile nav bar stays visible when mobile browsers show/hide
+   their URL toolbar. Falls back to 100vh on browsers without dvh support.    */
+@utility h-screen-safe {
+  height: 100vh;
+
+  @supports (height: 100dvh) {
+    height: 100dvh;
+  }
+}
+
+/* Mobile auction room: the header and bottom nav must stay put and only the
+   panel between them may scroll, so the page itself never scrolls. */
+@media (max-width: 767px) {
+  html:has(.auction-room-shell) {
+    overflow: hidden;
+  }
+}
+
+/* Suppress Google Auto-Ads (Vignettes & Floating Anchors) inside live auction room so gameplay is never blocked */
+html:has(.auction-room-shell) .google-auto-placed,
+html:has(.auction-room-shell) ins.adsbygoogle[data-anchor-status],
+html:has(.auction-room-shell) .adsbygoogle-noablate,
+html:has(.auction-room-shell) iframe[id^="aswift_"][style*="position: fixed"],
+html:has(.auction-room-shell) iframe[id^="google_ads_iframe"][style*="position: fixed"],
+html:has(.auction-room-shell) div[id^="google_ads_iframe"][style*="position: fixed"] {
+  display: none !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: black;
+  color: white;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Global Mobile Touch Responsiveness & Instant Tap Feedback */
+button, 
+a, 
+input, 
+select, 
+textarea, 
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Prevent unwanted selection on rapid action buttons (e.g. Bid button) */
+button, .no-select {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Hide scrollbar for Chrome, Safari and Opera */
+*::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hide scrollbar for IE, Edge and Firefox */
+* {
+  -ms-overflow-style: none;
+  /* IE and Edge */
+  scrollbar-width: none;
+  /* Firefox */
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transform: translateZ(0);
+}
+
+/* Pixel display font — matches the loading screen wordmark.
+   Geist Pixel only ships at weight 400, so we pin the weight for crispness. */
+.font-pixel {
+  font-family: "Geist Pixel", Silkscreen, VT323, "Geist Mono", monospace;
+  font-weight: 600;
+}
+
+.ipl-text-gradient {
+  background: linear-gradient(135deg, #fff 0%, #d4af37 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Custom Scrollbar for scrollable sections */
+.custom-scrollbar {
+  -ms-overflow-style: auto !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent !important;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  display: block !important;
+  width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.text-premium-gradient {
+  background: linear-gradient(135deg,
+      #fff 0%,
+      #fbbf24 25%,
+      #f59e0b 50%,
+      #fbbf24 75%,
+      #fff 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shine 5s linear infinite;
+}
+
+@keyframes shine {
+  to {
+    background-position: 200% center;
+  }
+}
+
+.glass-premium {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 4px 24px -1px rgba(0, 0, 0, 0.2),
+    inset 0 0 20px 0 rgba(255, 255, 255, 0.02);
+  transform: translateZ(0);
+}
+
+.animate-glow {
+  animation: pulse-glow 4s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.6;
+    transform: scale(1.1);
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 8s ease-in-out infinite;
+}
+
+@keyframes pulse-slow {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(1) translate(-50%, -50%);
+  }
+
+  50% {
+    opacity: 0.4;
+    transform: scale(1.2) translate(-50%, -50%);
+  }
+}
+
+/* Mobile GPU Performance Enhancements (< 768px viewports) */
+@media (max-width: 767px) {
+  .glass {
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    background: rgba(15, 20, 35, 0.85);
+  }
+
+  .glass-premium {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    background: rgba(11, 14, 30, 0.9);
+  }
+
+  /* Disable battery-draining continuous background animations on small mobile screens */
+  .animate-pulse-slow,
+  .animate-glow {
+    animation: none !important;
+  }
+}
+
+/* ── Pure CSS Marquee (replaces JS-driven framer-motion scroll) ─────────────
+   Runs entirely on the GPU compositor thread — zero main thread cost.        */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+
+.marquee-track {
+  will-change: transform;
+  animation: marquee 40s linear infinite;
+  /* Pause on hover for desktop UX */
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Pause marquee on mobile to save battery (user can't hover anyway) */
+@media (max-width: 767px) {
+  .marquee-track:hover {
+    animation-play-state: running;
+  }
+}
+
+/* ── GPU Compositing for animated / fixed elements ──────────────────────────
+   Promotes layers that animate to the GPU so the main thread stays free.     */
+.glass,
+.glass-premium,
+[class*="backdrop-blur"] {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* ── Scroll container optimizations ─────────────────────────────────────────
+   contain:paint limits repaint scope; touch-action speeds up swipe handling  */
+[class*="overflow-y-auto"],
+[class*="overflow-y-scroll"],
+[class*="overflow-auto"],
+[class*="overflow-scroll"] {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+/* ── Reduce expensive filter effects on low-power mobile screens ─────────── */
+@media (max-width: 767px) {
+  /* Large blur orbs are GPU-expensive on mobile */
+  [class*="blur-[120px]"],
+  [class*="blur-[100px]"],
+  [class*="blur-[80px]"] {
+    filter: blur(40px) !important;
+  }
+
+  /* Drop shadows trigger compositing — reduce radius on mobile */
+  [class*="drop-shadow"] {
+    filter: none;
+  }
+
+  /* backdrop-blur is one of the most expensive CSS ops on mobile */
+  .glass-premium {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(11, 14, 30, 0.95);
+  }
+}
+
+/* ── Prefers reduced motion: strip all transitions globally ─────────────────
+   Respects OS-level "reduce motion" accessibility setting                    */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .marquee-track {
+    animation: none;
+  }
+}
