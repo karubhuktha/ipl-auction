@@ -262,17 +262,9 @@ const AboutUs = () => {
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto shrink-0">
+                 
                   <a
-                    href="https://ershaurya.dev"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-3.5 py-2 rounded-md bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white transition-all flex items-center justify-center gap-2"
-                  >
-                    <span>Portfolio</span>
-                    <ExternalLink size={12} />
-                  </a>
-                  <a
-                    href="https://github.com/shaurya-upadhyay/ipl-auction"
+                    href="https://github.com/karubhuktha/ipl-auction"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-3.5 py-2 rounded-md bg-slate-500/25 hover:bg-slate-500/35 border border-slate-400/30 text-xs font-semibold text-white transition-all flex items-center justify-center gap-2 shadow-[0_4px_12px_rgba(0,0,0,0.35)]"

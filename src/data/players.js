@@ -33,7 +33,7 @@ export const IPL_PLAYERS = [
       "sr": 148.59,
       "hs": "103*"
     },
-    "rating": 81
+    "rating": 79
   },
   {
     "id": "p_101",
@@ -51,7 +51,7 @@ export const IPL_PLAYERS = [
       "avg": 28.03,
       "bb": "5/32"
     },
-    "rating": 64
+    "rating": 74
   },
   {
     "id": "p_102",
@@ -69,7 +69,7 @@ export const IPL_PLAYERS = [
       "runs": 2089,
       "sr": 133.74
     },
-    "rating": 75
+    "rating": 71
   },
   {
     "id": "p_103",
@@ -123,7 +123,7 @@ export const IPL_PLAYERS = [
       "sr": 166.72,
       "hs": "105*"
     },
-    "rating": 88
+    "rating": 81
   },
   {
     "id": "p_106",
@@ -177,7 +177,7 @@ export const IPL_PLAYERS = [
       "sr": 149.73,
       "hs": "124*"
     },
-    "rating": 88
+    "rating": 80
   },
   {
     "id": "p_109",
@@ -195,7 +195,7 @@ export const IPL_PLAYERS = [
       "avg": 23.47,
       "bb": "4/12"
     },
-    "rating": 72
+    "rating": 74
   },
   {
     "id": "p_110",
@@ -231,7 +231,7 @@ export const IPL_PLAYERS = [
       "sr": 139.15,
       "hs": "152*"
     },
-    "rating": 87
+    "rating": 78
   },
   {
     "id": "p_112",
@@ -267,7 +267,7 @@ export const IPL_PLAYERS = [
       "runs": 192,
       "sr": 110.34
     },
-    "rating": 48
+    "rating": 58
   },
   {
     "id": "p_116",
@@ -299,11 +299,11 @@ export const IPL_PLAYERS = [
     "stats": {
       "matches": 58,
       "wickets": 76,
-      "econ": 8.82,
+      "econ": 7.82,
       "avg": 23.03,
       "bb": "5/35"
     },
-    "rating": 69
+    "rating": 79
   },
   {
     "id": "p_118",
@@ -321,7 +321,7 @@ export const IPL_PLAYERS = [
       "avg": 29.02,
       "bb": "4/11"
     },
-    "rating": 68
+    "rating": 72
   },
   {
     "id": "p_119",
@@ -339,7 +339,7 @@ export const IPL_PLAYERS = [
       "avg": 30.55,
       "bb": "4/17"
     },
-    "rating": 65
+    "rating": 69
   },
   {
     "id": "p_120",
@@ -357,7 +357,7 @@ export const IPL_PLAYERS = [
       "sr": 137.45,
       "hs": "84*"
     },
-    "rating": 76
+    "rating": 91
   },
   {
     "id": "p_121",
@@ -375,7 +375,7 @@ export const IPL_PLAYERS = [
       "sr": 164.09,
       "hs": "87*"
     },
-    "rating": 81
+    "rating": 76
   },
   {
     "id": "p_122",
@@ -411,7 +411,7 @@ export const IPL_PLAYERS = [
       "avg": 30.8,
       "bb": "4/34"
     },
-    "rating": 64
+    "rating": 66
   },
   {
     "id": "p_124",
@@ -429,12 +429,12 @@ export const IPL_PLAYERS = [
       "sr": 174.48,
       "hs": "89*"
     },
-    "rating": 83
+    "rating": 78
   },
   {
     "id": "p_125",
     "name": "Rashid Khan",
-    "role": "Bowler",
+    "role": "All-Rounder",
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
@@ -447,7 +447,7 @@ export const IPL_PLAYERS = [
       "avg": 23.92,
       "bb": "4/24"
     },
-    "rating": 82
+    "rating": 81
   },
   {
     "id": "p_126",
@@ -480,10 +480,10 @@ export const IPL_PLAYERS = [
       "matches": 73,
       "runs": 1394,
       "avg": 34,
-      "sr": 145.97,
+      "sr": 165.97,
       "hs": "83*"
     },
-    "rating": 70
+    "rating": 60
   },
   {
     "id": "p_128",
@@ -501,7 +501,7 @@ export const IPL_PLAYERS = [
       "sr": 146.79,
       "hs": "128*"
     },
-    "rating": 81
+    "rating": 77
   },
   {
     "id": "p_129",
@@ -519,7 +519,7 @@ export const IPL_PLAYERS = [
       "sr": 132.92,
       "hs": "109*"
     },
-    "rating": 75
+    "rating": 78
   },
   {
     "id": "p_130",
@@ -533,7 +533,7 @@ export const IPL_PLAYERS = [
     "stats": {
       "matches": 85,
       "runs": 2839,
-      "avg": 38.36,
+      "avg": 43.36,
       "sr": 135.64,
       "hs": "108*"
     },
@@ -573,7 +573,7 @@ export const IPL_PLAYERS = [
       "wickets": 6,
       "econ": 10.79
     },
-    "rating": 55
+    "rating": 65
   },
   {
     "id": "p_135",
@@ -591,7 +591,7 @@ export const IPL_PLAYERS = [
       "sr": 136.73,
       "hs": "101*"
     },
-    "rating": 80
+    "rating": 78
   },
   {
     "id": "p_136",
@@ -609,7 +609,7 @@ export const IPL_PLAYERS = [
       "sr": 142.09,
       "hs": "129*"
     },
-    "rating": 86
+    "rating": 81
   },
   {
     "id": "p_137",
@@ -663,7 +663,7 @@ export const IPL_PLAYERS = [
       "sr": 170.05,
       "hs": "102*"
     },
-    "rating": 85
+    "rating": 78
   },
   {
     "id": "p_140",
@@ -717,7 +717,7 @@ export const IPL_PLAYERS = [
       "sr": 134.8,
       "hs": "113*"
     },
-    "rating": 86
+    "rating": 82
   },
   {
     "id": "p_144",
@@ -735,7 +735,7 @@ export const IPL_PLAYERS = [
       "sr": 152.8,
       "hs": "124*"
     },
-    "rating": 82
+    "rating": 78
   },
   {
     "id": "p_145",
@@ -807,7 +807,7 @@ export const IPL_PLAYERS = [
       "wickets": 46,
       "econ": 9.93
     },
-    "rating": 62
+    "rating": 69
   },
   {
     "id": "p_131",
@@ -879,7 +879,7 @@ export const IPL_PLAYERS = [
       "wickets": 23,
       "econ": 9.44
     },
-    "rating": 65
+    "rating": 61
   },
   {
     "id": "p_272",
@@ -897,7 +897,7 @@ export const IPL_PLAYERS = [
       "sr": 139.5,
       "hs": "101*"
     },
-    "rating": 75
+    "rating": 74
   },
   {
     "id": "p_279",
@@ -929,11 +929,11 @@ export const IPL_PLAYERS = [
     "stats": {
       "matches": 37,
       "wickets": 46,
-      "econ": 8.41,
+      "econ": 7.41,
       "runs": 81,
       "sr": 92.05
     },
-    "rating": 53
+    "rating": 59
   },
   {
     "id": "p_289",
@@ -951,12 +951,12 @@ export const IPL_PLAYERS = [
       "sr": 134.94,
       "hs": "140*"
     },
-    "rating": 76
+    "rating": 74
   },
   {
     "id": "p_146",
     "name": "Abhishek Sharma",
-    "role": "All-Rounder",
+    "role": "Batsman",
     "type": "Indian",
     "country": "IND",
     "basePrice": 1,
@@ -987,7 +987,7 @@ export const IPL_PLAYERS = [
       "sr": 154.19,
       "hs": "81*"
     },
-    "rating": 71
+    "rating": 66
   },
   {
     "id": "p_158",
@@ -1005,7 +1005,7 @@ export const IPL_PLAYERS = [
       "sr": 164.49,
       "hs": "112*"
     },
-    "rating": 83
+    "rating": 81
   },
   {
     "id": "p_159",
@@ -1023,7 +1023,7 @@ export const IPL_PLAYERS = [
       "wickets": 9,
       "econ": 9.69
     },
-    "rating": 56
+    "rating": 58
   },
   {
     "id": "p_162",
@@ -1041,7 +1041,7 @@ export const IPL_PLAYERS = [
       "sr": 149.17,
       "hs": "108*"
     },
-    "rating": 85
+    "rating": 78
   },
   {
     "id": "p_166",
@@ -1059,7 +1059,7 @@ export const IPL_PLAYERS = [
       "sr": 144.7,
       "hs": "101*"
     },
-    "rating": 78
+    "rating": 76
   },
   {
     "id": "p_167",
@@ -1074,10 +1074,10 @@ export const IPL_PLAYERS = [
       "matches": 47,
       "runs": 980,
       "avg": 39.2,
-      "sr": 151.23,
+      "sr": 171.23,
       "hs": "71*"
     },
-    "rating": 74
+    "rating": 69
   },
   {
     "id": "p_296",
@@ -1095,7 +1095,7 @@ export const IPL_PLAYERS = [
       "avg": 21.81,
       "bb": "4/28"
     },
-    "rating": 69
+    "rating": 70
   },
   {
     "id": "p_304",
@@ -1131,12 +1131,12 @@ export const IPL_PLAYERS = [
       "sr": 146.02,
       "hs": "57"
     },
-    "rating": 57
+    "rating": 67
   },
   {
     "id": "p_216",
     "name": "Ashutosh Sharma",
-    "role": "All-Rounder",
+    "role": "Batsman",
     "type": "Indian",
     "country": "IND",
     "basePrice": 0.3,
@@ -1149,7 +1149,7 @@ export const IPL_PLAYERS = [
       "wickets": 0,
       "econ": 0
     },
-    "rating": 52
+    "rating": 55
   },
   {
     "id": "p_254",
@@ -1163,11 +1163,11 @@ export const IPL_PLAYERS = [
     "stats": {
       "matches": 54,
       "runs": 905,
-      "sr": 161.61,
+      "sr": 171.61,
       "wickets": 5,
       "econ": 9.33
     },
-    "rating": 56
+    "rating": 66
   },
   {
     "id": "p_264",
@@ -1175,7 +1175,7 @@ export const IPL_PLAYERS = [
     "role": "Batsman",
     "type": "Indian",
     "country": "IND",
-    "basePrice": 0.3,
+    "basePrice": 2,
     "set": "Set 1",
     "image": "https://upload.wikimedia.org/wikipedia/commons/6/68/Vaibhav_Suryavanshi_meets_PM_Modi.jpg",
     "stats": {
@@ -1221,7 +1221,7 @@ export const IPL_PLAYERS = [
       "wickets": 13,
       "econ": 10.65
     },
-    "rating": 52
+    "rating": 62
   },
   {
     "id": "p_240",
@@ -1229,7 +1229,7 @@ export const IPL_PLAYERS = [
     "role": "Batsman",
     "type": "Indian",
     "country": "IND",
-    "basePrice": 0.3,
+    "basePrice": 1,
     "set": "Set 1",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/3107.png",
     "stats": {
@@ -1239,7 +1239,7 @@ export const IPL_PLAYERS = [
       "sr": 163.97,
       "hs": "62*"
     },
-    "rating": 68
+    "rating": 65
   },
   {
     "id": "p_281",
@@ -1247,7 +1247,7 @@ export const IPL_PLAYERS = [
     "role": "All-Rounder",
     "type": "Indian",
     "country": "IND",
-    "basePrice": 2,
+    "basePrice": 1,
     "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/c/c3/Venkatesh_Iyer.png",
     "stats": {
@@ -1257,7 +1257,7 @@ export const IPL_PLAYERS = [
       "wickets": 3,
       "econ": 10.59
     },
-    "rating": 54
+    "rating": 57
   },
   {
     "id": "p_285",
@@ -1283,7 +1283,7 @@ export const IPL_PLAYERS = [
     "role": "Bowler",
     "type": "Indian",
     "country": "IND",
-    "basePrice": 1,
+    "basePrice": 0.3,
     "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/109.png",
     "stats": {
@@ -1293,7 +1293,7 @@ export const IPL_PLAYERS = [
       "avg": 29.4,
       "bb": "4/24"
     },
-    "rating": 62
+    "rating": 56
   },
   {
     "id": "p_148",
@@ -1311,7 +1311,7 @@ export const IPL_PLAYERS = [
       "runs": 151,
       "sr": 149.5
     },
-    "rating": 45
+    "rating": 65
   },
   {
     "id": "p_149",
@@ -1347,7 +1347,7 @@ export const IPL_PLAYERS = [
       "sr": 121.1,
       "hs": "25*"
     },
-    "rating": 26
+    "rating": 46
   },
   {
     "id": "p_152",
@@ -1401,7 +1401,7 @@ export const IPL_PLAYERS = [
       "runs": 1982,
       "sr": 133.83
     },
-    "rating": 72
+    "rating": 73
   },
   {
     "id": "p_155",
@@ -1437,7 +1437,7 @@ export const IPL_PLAYERS = [
       "runs": 136,
       "sr": 110.57
     },
-    "rating": 54
+    "rating": 69
   },
   {
     "id": "p_157",
@@ -1455,7 +1455,7 @@ export const IPL_PLAYERS = [
       "avg": 28.87,
       "bb": "4/28"
     },
-    "rating": 64
+    "rating": 61
   },
   {
     "id": "p_160",
@@ -1527,7 +1527,7 @@ export const IPL_PLAYERS = [
       "avg": 32.58,
       "bb": "4/19"
     },
-    "rating": 58
+    "rating": 60
   },
   {
     "id": "p_168",
@@ -1571,7 +1571,7 @@ export const IPL_PLAYERS = [
     "role": "Bowler",
     "type": "Overseas",
     "country": "OS",
-    "basePrice": 2,
+    "basePrice": 1,
     "set": "Set 2",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/417200/417206.jpg",
     "stats": {
@@ -1581,7 +1581,7 @@ export const IPL_PLAYERS = [
       "avg": 26.44,
       "bb": "4/17"
     },
-    "rating": 37
+    "rating": 61
   },
   {
     "id": "p_301",
@@ -1589,7 +1589,7 @@ export const IPL_PLAYERS = [
     "role": "Bowler",
     "type": "Overseas",
     "country": "OS",
-    "basePrice": 2,
+    "basePrice": 1,
     "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/629.png",
     "stats": {
@@ -1607,7 +1607,7 @@ export const IPL_PLAYERS = [
     "role": "Bowler",
     "type": "Indian",
     "country": "IND",
-    "basePrice": 1,
+    "basePrice": 0.3,
     "set": "Set 2",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_w_1200,q_50/lsci/db/PICTURES/CMS/339300/339303.jpg",
     "stats": {
@@ -1617,7 +1617,7 @@ export const IPL_PLAYERS = [
       "avg": 29.28,
       "bb": "4/27"
     },
-    "rating": 68
+    "rating": 61
   },
   {
     "id": "p_174",
@@ -1625,7 +1625,7 @@ export const IPL_PLAYERS = [
     "role": "All-Rounder",
     "type": "Overseas",
     "country": "OS",
-    "basePrice": 0.75,
+    "basePrice": 0.3,
     "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/869.png",
     "stats": {
@@ -1635,7 +1635,7 @@ export const IPL_PLAYERS = [
       "wickets": 0,
       "econ": 0
     },
-    "rating": 29
+    "rating": 49
   },
   {
     "id": "p_180",
@@ -1643,17 +1643,17 @@ export const IPL_PLAYERS = [
     "role": "Bowler",
     "type": "Indian",
     "country": "IND",
-    "basePrice": 0.75,
+    "basePrice": 0.3,
     "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/1462.png",
     "stats": {
       "matches": 42,
       "wickets": 42,
-      "econ": 10.59,
+      "econ": 8.59,
       "avg": 34.64,
       "bb": "4/33"
     },
-    "rating": 49
+    "rating": 51
   },
   {
     "id": "p_183",
@@ -1671,7 +1671,7 @@ export const IPL_PLAYERS = [
       "sr": 137.72,
       "hs": "91*"
     },
-    "rating": 71
+    "rating": 65
   },
   {
     "id": "p_185",
@@ -1707,7 +1707,7 @@ export const IPL_PLAYERS = [
       "sr": 168.21,
       "hs": "123*"
     },
-    "rating": 75
+    "rating": 71
   },
   {
     "id": "p_220",
@@ -1751,7 +1751,7 @@ export const IPL_PLAYERS = [
     "role": "Batsman",
     "type": "Indian",
     "country": "IND",
-    "basePrice": 0.3,
+    "basePrice": 2,
     "set": "Set 2",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/3571.png",
     "stats": {
@@ -1769,7 +1769,7 @@ export const IPL_PLAYERS = [
     "role": "Batsman",
     "type": "Indian",
     "country": "IND",
-    "basePrice": 0.5,
+    "basePrice": 0.3,
     "set": "Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/9/96/Ajinkya_Rahane_2016_%28cropped%29.jpg",
     "stats": {
@@ -1779,7 +1779,7 @@ export const IPL_PLAYERS = [
       "sr": 125.6,
       "hs": "105*"
     },
-    "rating": 72
+    "rating": 65
   },
   {
     "id": "p_189",
@@ -1797,7 +1797,7 @@ export const IPL_PLAYERS = [
       "sr": 133.14,
       "hs": "101*"
     },
-    "rating": 67
+    "rating": 65
   },
   {
     "id": "p_190",
@@ -1887,7 +1887,7 @@ export const IPL_PLAYERS = [
       "sr": 183.75,
       "hs": "94"
     },
-    "rating": 58
+    "rating": 68
   },
   {
     "id": "p_253",
@@ -1905,7 +1905,7 @@ export const IPL_PLAYERS = [
       "wickets": 0,
       "econ": 0
     },
-    "rating": 43
+    "rating": 47
   },
   {
     "id": "p_275",
@@ -1923,7 +1923,7 @@ export const IPL_PLAYERS = [
       "sr": 147.47,
       "hs": "99"
     },
-    "rating": 69
+    "rating": 64
   },
   {
     "id": "p_276",
@@ -1931,7 +1931,7 @@ export const IPL_PLAYERS = [
     "role": "Batsman",
     "type": "Indian",
     "country": "IND",
-    "basePrice": 0.75,
+    "basePrice": 0.3,
     "set": "Set 3",
     "image": "https://img1.hscicdn.com/image/upload/f_auto,t_ds_square_w_320,q_50/lsci/db/PICTURES/CMS/393600/393683.2.png",
     "stats": {
@@ -1941,7 +1941,7 @@ export const IPL_PLAYERS = [
       "sr": 137.38,
       "hs": "67*"
     },
-    "rating": 52
+    "rating": 57
   },
   {
     "id": "p_280",
@@ -1973,7 +1973,7 @@ export const IPL_PLAYERS = [
     "stats": {
       "matches": 114,
       "wickets": 119,
-      "econ": 9.57,
+      "econ": 9.01,
       "runs": 349,
       "sr": 132.7
     },
@@ -2039,7 +2039,7 @@ export const IPL_PLAYERS = [
     "role": "Wicket-Keeper",
     "type": "Indian",
     "country": "IND",
-    "basePrice": 0.3,
+    "basePrice": 1,
     "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/137.png",
     "stats": {
@@ -2049,7 +2049,7 @@ export const IPL_PLAYERS = [
       "sr": 156.85,
       "hs": "103*"
     },
-    "rating": 78
+    "rating": 74
   },
   {
     "id": "p_195",
@@ -2095,7 +2095,7 @@ export const IPL_PLAYERS = [
     "country": "IND",
     "basePrice": 0.5,
     "set": "Set 3",
-    "image": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Shah_Rukh_Khan_graces_the_launch_of_the_new_Santro.jpg",
+    "image": "https://aitechtonic.com/wp-content/uploads/2023/12/Shahrukh-Khan-Cricketer.jpg",
     "stats": {
       "matches": 58,
       "runs": 746,
@@ -2327,7 +2327,7 @@ export const IPL_PLAYERS = [
     "role": "Wicket-Keeper",
     "type": "Indian",
     "country": "IND",
-    "basePrice": 0.3,
+    "basePrice": 1,
     "set": "Set 3",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2025/1486.png",
     "stats": {
@@ -2337,7 +2337,7 @@ export const IPL_PLAYERS = [
       "sr": 205.21,
       "hs": "65"
     },
-    "rating": 41
+    "rating": 61
   },
   {
     "id": "p_297",
@@ -2355,7 +2355,7 @@ export const IPL_PLAYERS = [
       "avg": 77.75,
       "bb": "2/54"
     },
-    "rating": 20
+    "rating": 40
   },
   {
     "id": "p_169",
@@ -2363,7 +2363,7 @@ export const IPL_PLAYERS = [
     "role": "Bowler",
     "type": "Overseas",
     "country": "OS",
-    "basePrice": 0.75,
+    "basePrice": 0.3,
     "set": "Set 4",
     "image": "https://documents.iplt20.com/ipl/IPLHeadshot2026/2761.png",
     "stats": {
@@ -2373,7 +2373,7 @@ export const IPL_PLAYERS = [
       "avg": 25.93,
       "bb": "2/17"
     },
-    "rating": 38
+    "rating": 58
   },
   {
     "id": "p_170",
