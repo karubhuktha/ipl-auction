@@ -59,8 +59,7 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import AuctionActivityFeed from "../components/AuctionActivityFeed";
 import Footer from "../components/Footer";
 import AdSlot from "../components/AdSlot";
-import CommunitySection from "../components/community/CommunitySection";
-import CommunityBanner from "../components/community/CommunityBanner";
+
 import ServerSwitcher from "../components/ServerSwitcher";
 import PageBackground from "../components/PageBackground";
 import PanelSurface from "../components/PanelSurface";
@@ -651,7 +650,7 @@ const LandingPage = () => {
         <PageBackground />
 
         <div className="relative z-50 w-full">
-          <CommunityBanner />
+          
           <Navbar />
         </div>
         <main className="relative w-full flex-1 flex flex-col items-center justify-start pt-6 sm:pt-8 px-3 sm:px-4 z-10 pb-20 sm:pb-32">
@@ -801,7 +800,7 @@ const LandingPage = () => {
 
         <AdSlot className="mt-8 mb-4 px-2.5 sm:px-4" />
 
-        <CommunitySection />
+       
 
         <Footer />
       </main>
@@ -815,7 +814,7 @@ const LandingPage = () => {
       <PageBackground />
 
       <div className="relative z-50 w-full">
-        <CommunityBanner />
+        
         <Navbar />
       </div>
       <main className="relative w-full flex-1 flex flex-col items-center justify-start pt-6 sm:pt-8 px-3 sm:px-4 z-10 pb-20 sm:pb-32">
@@ -1958,7 +1957,7 @@ const LandingPage = () => {
 
       <AdSlot className="mt-8 mb-4 px-2.5 sm:px-4" />
 
-      <CommunitySection />
+     
 
       <Footer />
       </main>
