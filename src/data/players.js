@@ -33,7 +33,7 @@ export const IPL_PLAYERS = [
       "sr": 148.59,
       "hs": "103*"
     },
-    "rating": 79
+    "rating": 75
   },
   {
     "id": "p_101",
@@ -51,7 +51,7 @@ export const IPL_PLAYERS = [
       "avg": 28.03,
       "bb": "5/32"
     },
-    "rating": 74
+    "rating": 76
   },
   {
     "id": "p_102",
@@ -69,7 +69,7 @@ export const IPL_PLAYERS = [
       "runs": 2089,
       "sr": 133.74
     },
-    "rating": 71
+    "rating": 73
   },
   {
     "id": "p_103",
@@ -87,7 +87,7 @@ export const IPL_PLAYERS = [
       "avg": 26.16,
       "bb": "5/19"
     },
-    "rating": 78
+    "rating": 76
   },
   {
     "id": "p_104",
@@ -105,7 +105,7 @@ export const IPL_PLAYERS = [
       "wickets": 82,
       "econ": 9.36
     },
-    "rating": 80
+    "rating": 79
   },
   {
     "id": "p_105",
@@ -123,7 +123,7 @@ export const IPL_PLAYERS = [
       "sr": 166.72,
       "hs": "105*"
     },
-    "rating": 81
+    "rating": 79
   },
   {
     "id": "p_106",
@@ -141,7 +141,7 @@ export const IPL_PLAYERS = [
       "sr": 143.54,
       "hs": "106*"
     },
-    "rating": 77
+    "rating": 75
   },
   {
     "id": "p_107",
@@ -177,7 +177,7 @@ export const IPL_PLAYERS = [
       "sr": 149.73,
       "hs": "124*"
     },
-    "rating": 80
+    "rating": 78
   },
   {
     "id": "p_109",
@@ -195,7 +195,7 @@ export const IPL_PLAYERS = [
       "avg": 23.47,
       "bb": "4/12"
     },
-    "rating": 74
+    "rating": 75
   },
   {
     "id": "p_110",
@@ -249,7 +249,7 @@ export const IPL_PLAYERS = [
       "avg": 28.21,
       "bb": "4/14"
     },
-    "rating": 75
+    "rating": 74
   },
   {
     "id": "p_114",
@@ -267,7 +267,7 @@ export const IPL_PLAYERS = [
       "runs": 192,
       "sr": 110.34
     },
-    "rating": 58
+    "rating": 68
   },
   {
     "id": "p_116",
@@ -285,7 +285,7 @@ export const IPL_PLAYERS = [
       "wickets": 37,
       "econ": 8.52
     },
-    "rating": 76
+    "rating": 73
   },
   {
     "id": "p_117",
@@ -339,7 +339,7 @@ export const IPL_PLAYERS = [
       "avg": 30.55,
       "bb": "4/17"
     },
-    "rating": 69
+    "rating": 71
   },
   {
     "id": "p_120",
@@ -348,7 +348,7 @@ export const IPL_PLAYERS = [
     "type": "Indian",
     "country": "IND",
     "basePrice": 2,
-    "set": "Marquee Set 1",
+    "set": "Marquee Set 2",
     "image": "https://upload.wikimedia.org/wikipedia/commons/d/d5/MS_Dhoni_%28Prabhav_%2723_-_RiGI_2023%29.jpg",
     "stats": {
       "matches": 277,
@@ -717,7 +717,7 @@ export const IPL_PLAYERS = [
       "sr": 134.8,
       "hs": "113*"
     },
-    "rating": 82
+    "rating": 80
   },
   {
     "id": "p_144",
@@ -1617,7 +1617,7 @@ export const IPL_PLAYERS = [
       "avg": 29.28,
       "bb": "4/27"
     },
-    "rating": 61
+    "rating": 65
   },
   {
     "id": "p_174",
@@ -2337,7 +2337,7 @@ export const IPL_PLAYERS = [
       "sr": 205.21,
       "hs": "65"
     },
-    "rating": 61
+    "rating": 65
   },
   {
     "id": "p_297",
