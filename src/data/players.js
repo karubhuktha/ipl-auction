@@ -411,7 +411,7 @@ export const IPL_PLAYERS = [
       "avg": 30.8,
       "bb": "4/34"
     },
-    "rating": 66
+    "rating": 69
   },
   {
     "id": "p_124",
@@ -429,7 +429,7 @@ export const IPL_PLAYERS = [
       "sr": 174.48,
       "hs": "89*"
     },
-    "rating": 78
+    "rating": 71
   },
   {
     "id": "p_125",
@@ -465,7 +465,7 @@ export const IPL_PLAYERS = [
       "runs": 3526,
       "sr": 130.64
     },
-    "rating": 73
+    "rating": 76
   },
   {
     "id": "p_127",
@@ -573,7 +573,7 @@ export const IPL_PLAYERS = [
       "wickets": 6,
       "econ": 10.79
     },
-    "rating": 65
+    "rating": 69
   },
   {
     "id": "p_135",
@@ -591,7 +591,7 @@ export const IPL_PLAYERS = [
       "sr": 136.73,
       "hs": "101*"
     },
-    "rating": 78
+    "rating": 74
   },
   {
     "id": "p_136",
@@ -609,7 +609,7 @@ export const IPL_PLAYERS = [
       "sr": 142.09,
       "hs": "129*"
     },
-    "rating": 81
+    "rating": 77
   },
   {
     "id": "p_137",
@@ -663,7 +663,7 @@ export const IPL_PLAYERS = [
       "sr": 170.05,
       "hs": "102*"
     },
-    "rating": 78
+    "rating": 75
   },
   {
     "id": "p_140",
@@ -2733,7 +2733,7 @@ export const IPL_PLAYERS = [
       "avg": 26.32,
       "bb": "3/13"
     },
-    "rating": 49
+    "rating": 59
   },
   {
     "id": "p_212",
@@ -2927,11 +2927,11 @@ export const IPL_PLAYERS = [
     "stats": {
       "matches": 11,
       "wickets": 13,
-      "econ": 10.19,
+      "econ": 9.19,
       "avg": 25.08,
       "bb": "3/12"
     },
-    "rating": 35
+    "rating": 45
   },
   {
     "id": "p_228",
@@ -3093,7 +3093,7 @@ export const IPL_PLAYERS = [
       "avg": 30.84,
       "bb": "4/46"
     },
-    "rating": 46
+    "rating": 49
   },
   {
     "id": "p_239",
@@ -3147,7 +3147,7 @@ export const IPL_PLAYERS = [
       "avg": 36,
       "bb": "3/32"
     },
-    "rating": 44
+    "rating": 64
   },
   {
     "id": "p_246",
@@ -3917,7 +3917,7 @@ export const IPL_PLAYERS = [
       "avg": 18.17,
       "bb": "3/32"
     },
-    "rating": 29
+    "rating": 49
   },
   {
     "id": "p_340",
@@ -3953,7 +3953,7 @@ export const IPL_PLAYERS = [
       "sr": 158.86,
       "hs": "62"
     },
-    "rating": 46
+    "rating": 49
   },
   {
     "id": "p_344",
@@ -3968,7 +3968,7 @@ export const IPL_PLAYERS = [
       "matches": 100,
       "runs": 2291,
       "avg": 26.33,
-      "sr": 137.85,
+      "sr": 147.85,
       "hs": "93*"
     },
     "rating": 67
@@ -4030,7 +4030,7 @@ export const IPL_PLAYERS = [
   {
     "id": "p_353",
     "name": "Jason Holder",
-    "role": "All-Rounder",
+    "role": "Marquee Set 1",
     "type": "Overseas",
     "country": "OS",
     "basePrice": 2,
@@ -4040,10 +4040,10 @@ export const IPL_PLAYERS = [
       "matches": 57,
       "wickets": 70,
       "econ": 8.58,
-      "runs": 324,
-      "sr": 123.19
+      "runs": 394,
+      "sr": 143.19
     },
-    "rating": 65
+    "rating": 69
   },
   {
     "id": "p_354",
