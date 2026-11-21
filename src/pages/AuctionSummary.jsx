@@ -576,15 +576,6 @@ const AuctionSummary = () => {
                   return { ...(playerInfo || {}), id: pid, name: playerInfo?.name || pid, bid };
                 }).filter(p => p && p.id);
 
-
-                //Qualification scenario for teams should have atleast
-
-                const batsmenCount = squad.filter(p => p.role === 'Batsman').length;
-                const bowlersCount = squad.filter(p => p.role === 'Bowler').length;
-                const allRoundersCount = squad.filter(p => p.role === 'All-Rounder').length;
-                const wicketKeepersCount = squad.filter(p => p.role === 'Wicket-Keeper').length;
-
-                const isQualified =batsmenCount >= 4 && bowlersCount >= 4 && allRoundersCount >= 4 &&wicketKeepersCount >= 2;
                 if (squad.length === 0) return null;
 
                 const osCount = countOverseas(teamDoc?.squad, IPL_PLAYERS);
@@ -620,7 +611,6 @@ const AuctionSummary = () => {
                       </div>
 
                       <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-6 relative z-10 border-t sm:border-t-0 pt-3 sm:pt-0 border-white/5">
-                        
                         {/* Summary Stats */}
                         <div className="flex items-center gap-3 sm:gap-5 md:gap-7 text-left sm:text-right sm:border-r border-white/10 sm:pr-4 md:pr-7">
                           <div className="shrink-0">
@@ -636,15 +626,7 @@ const AuctionSummary = () => {
                             <span className="text-xs sm:text-base font-black text-white">{totalSpent === null ? '—' : `₹${formatCrores(totalSpent, 1)}Cr`}</span>
                           </div>
                         </div>
-                        
-                        {/* Qualification Status - INSERT HERE */}
-                        <div className={`px-3 py-2 rounded-xl border text-center shrink-0 ${
-                        isQualified ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                        : 'bg-red-500/10 border-red-500/30 text-red-400'}`}>
-                        <p className="text-[9px] font-black uppercase tracking-wider">
-                        {isQualified ? 'QUALIFIED' : 'DISQUALIFIED'}
-                        </p>
-                       </div>
+
                         <div className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center transition-all duration-200 shrink-0 ${isExpanded ? 'rotate-180 bg-white text-black' : 'text-slate-400 group-hover:text-white group-hover:bg-white/10'}`}>
                           <ChevronDown size={16} />
                         </div>
