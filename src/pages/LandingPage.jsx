@@ -58,7 +58,7 @@ import Navbar from "../components/Navbar";
 import ConfirmDialog from "../components/ConfirmDialog";
 import AuctionActivityFeed from "../components/AuctionActivityFeed";
 import Footer from "../components/Footer";
-import AdSlot from "../components/AdSlot";
+//import AdSlot from "../components/AdSlot";
 
 import ServerSwitcher from "../components/ServerSwitcher";
 import PageBackground from "../components/PageBackground";
@@ -798,7 +798,7 @@ const LandingPage = () => {
           </div>
         </PanelSurface>
 
-        <AdSlot className="mt-8 mb-4 px-2.5 sm:px-4" />
+       
 
        
 
@@ -1955,7 +1955,7 @@ const LandingPage = () => {
         onCancel={() => setSessionToDelete(null)}
       />
 
-      <AdSlot className="mt-8 mb-4 px-2.5 sm:px-4" />
+      
 
      
 
