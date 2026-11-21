@@ -674,9 +674,32 @@ const Lobby = () => {
                     Max {toFiniteNumber(currentAuction?.overseasLimit, 8)}
                   </span>
                 </div>
+                <div className="p-3 bg-white/[0.02] rounded-xl border border-white/5">
+ <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest block mb-2">
+  Mandatory Players
+</span>
+
+<div className="col-span-2 grid grid-cols-2 gap-x-4 gap-y-3">
+  <span className="text-[11px] font-black text-slate-100 uppercase tracking-tight whitespace-nowrap">
+    🏏 4 Batsmens
+  </span>
+
+  <span className="text-[11px] font-black text-slate-100 uppercase tracking-tight whitespace-nowrap">
+     🔴 4 Bowlers
+  </span>
+
+  <span className="text-[11px] font-black text-slate-100 uppercase tracking-tight whitespace-nowrap">
+    🧤 2 keepers
+  </span>
+
+  <span className="text-[11px] font-black text-slate-100 uppercase tracking-tight whitespace-nowrap">
+     ⚡4 All-Round
+  </span>
+</div>
+
               </div>
             </div>
-
+</div>
             {/* Divider */}
             <div className="w-full h-px bg-white/5" />
 
