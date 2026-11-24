@@ -11,4 +11,4 @@ persist = true
 [[d1_databases]]
 binding = "DB"
 database_name = "crickauction-db"
-database_id = "4ca10b3a-3ca8-46dd-937d-bc9a13b39ac1"
+database_id = "94e5d91e-4f21-4e51-8132-517a5d1f9f2a"

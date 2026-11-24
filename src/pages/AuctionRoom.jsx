@@ -34,6 +34,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 
 import { TEAMS } from '../data/teams';
 import TextChat from '../components/TextChat';
+import VoiceChat from '../components/VoiceChat';
 import PageLoader from '../components/PageLoader';
 import PageBackground from '../components/PageBackground';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -1820,6 +1821,13 @@ const AuctionRoom = () => {
 
                {/* Tab Panels */}
                <div className="flex-1 min-h-0 flex flex-col relative overflow-hidden">
+                  {/* Persistent Auction Voice Chat */}
+<VoiceChat
+  roomId={id}
+  auctionStatus={currentAuction?.status}
+  isSoloVsBots={isSoloVsBots}
+  isSpectator={spectateMode}
+/>
                   <AnimatePresence mode="wait">
                      {sidebarTab === 'activity' || isSoloVsBots ? (
                         <motion.div

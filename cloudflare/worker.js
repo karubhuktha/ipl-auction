@@ -53,6 +53,105 @@ function stringifyJsonField(val) {
   return typeof val === 'string' ? val : JSON.stringify(val);
 }
 
+
+function toBase64UrlBytes(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+
+  return btoa(binary)
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/g, '');
+}
+
+function toBase64UrlJson(value) {
+  return toBase64UrlBytes(
+    new TextEncoder().encode(JSON.stringify(value))
+  );
+}
+
+async function createLiveKitToken({
+  apiKey,
+  apiSecret,
+  identity,
+  roomName,
+  displayName,
+}) {
+  const now = Math.floor(Date.now() / 1000);
+
+  const header = toBase64UrlJson({
+    alg: 'HS256',
+    typ: 'JWT',
+  });
+
+  const payload = toBase64UrlJson({
+    iss: apiKey,
+    sub: identity,
+    name: displayName,
+    nbf: now - 5,
+    iat: now,
+    exp: now + 10 * 60,
+    video: {
+      roomJoin: true,
+      room: roomName,
+      canPublish: true,
+      canSubscribe: true,
+      canPublishData: false,
+      canPublishSources: ['microphone'],
+    },
+  });
+
+  const unsignedToken = `${header}.${payload}`;
+
+  const signingKey = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(apiSecret),
+    {
+      name: 'HMAC',
+      hash: 'SHA-256',
+    },
+    false,
+    ['sign']
+  );
+
+  const signature = await crypto.subtle.sign(
+    'HMAC',
+    signingKey,
+    new TextEncoder().encode(unsignedToken)
+  );
+
+  return `${unsignedToken}.${toBase64UrlBytes(new Uint8Array(signature))}`;
+}
+
+async function verifyFirebaseIdToken(idToken, apiKey) {
+  const response = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ idToken }),
+    }
+  );
+
+  if (!response.ok) return null;
+
+  const data = await response.json();
+  return data.users?.[0] || null;
+}
+
+function toPlayerArray(players) {
+  if (Array.isArray(players)) return players;
+  if (players && typeof players === 'object') {
+    return Object.values(players);
+  }
+  return [];
+}
+
+
 // --- Rate Limiter (Sliding 60s Window per Client IP) ---
 const rateLimitMap = new Map();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
@@ -179,6 +278,157 @@ export default {
     }
 
     try {
+       
+      
+      // --- Voice Chat: Secure LiveKit Token ---
+      if (request.method === 'POST' && path === '/api/voice/token') {
+        if (
+          !env.FIREBASE_API_KEY ||
+          !env.LIVEKIT_URL ||
+          !env.LIVEKIT_API_KEY ||
+          !env.LIVEKIT_API_SECRET
+        ) {
+          return json({ error: 'Voice service is not configured' }, 503);
+        }
+
+        // Verify Firebase authentication.
+        const authorization = request.headers.get('Authorization') || '';
+        const idToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
+
+        if (!idToken) {
+          return json({ error: 'Firebase authentication required' }, 401);
+        }
+
+        const firebaseUser = await verifyFirebaseIdToken(
+          idToken,
+          env.FIREBASE_API_KEY
+        );
+
+        if (!firebaseUser?.localId || firebaseUser.disabled) {
+          return json({ error: 'Invalid Firebase session' }, 401);
+        }
+
+        // Validate the requested auction ID.
+        let body;
+        try {
+          body = await request.json();
+        } catch {
+          return json({ error: 'Invalid JSON body' }, 400);
+        }
+
+        const roomId = String(body?.roomId || '').trim();
+
+        if (!/^[A-Za-z0-9_-]{3,64}$/.test(roomId)) {
+          return json({ error: 'Invalid auction room ID' }, 400);
+        }
+
+        // Resolve the Firebase database using a server identifier.
+const requestedServer = String(body?.server || 'server-1');
+const serverMatch = requestedServer.match(/^server-(\d+)$/);
+
+if (!serverMatch) {
+  return json({ error: 'Invalid auction server' }, 400);
+}
+
+const databaseUrl = env[
+  `FIREBASE_RTDB_SERVER_${serverMatch[1]}_URL`
+];
+
+if (!databaseUrl) {
+  return json({ error: 'Auction server is not configured for voice' }, 503);
+}
+        // Read the authoritative live room using the caller's Firebase ID token.
+        const roomUrl = new URL(
+          `${databaseUrl.replace(/\/+$/, '')}/auctions/${encodeURIComponent(roomId)}/room.json`
+        );
+        roomUrl.searchParams.set('auth', idToken);
+
+        const roomResponse = await fetch(roomUrl.toString());
+
+        if (!roomResponse.ok) {
+          console.warn('[voice] Firebase room verification failed:', roomResponse.status);
+          return json({ error: 'Could not verify auction membership' }, 403);
+        }
+
+        const roomData = await roomResponse.json();
+
+        if (!roomData) {
+          return json({ error: 'Auction room not found' }, 404);
+        }
+
+        // Only allow voice after the auction starts.
+        if (!['active', 'paused'].includes(roomData.status)) {
+          return json({ error: 'Voice is only available during an active auction' }, 403);
+        }
+
+        // Reject solo-vs-bots rooms.
+        const players = toPlayerArray(roomData.players);
+        const botExists = players.some(
+          (p) => p?.isBot || String(p?.id || '').startsWith('bot_')
+        );
+
+        const humanManagers = players.filter(
+          (p) =>
+            p &&
+            p.team &&
+            !p.isBot &&
+            !String(p.id || '').startsWith('bot_')
+        );
+
+        if (
+          roomData.isSoloBotRoom === true ||
+          (botExists && humanManagers.length <= 1)
+        ) {
+          return json({ error: 'Voice is unavailable in solo-vs-bots mode' }, 403);
+        }
+
+        // Check bans using the authoritative room data.
+        const bannedValue = roomData.bannedPlayers || [];
+        const bannedIds = Array.isArray(bannedValue)
+          ? bannedValue
+          : Object.keys(bannedValue);
+
+        const uid = firebaseUser.localId;
+
+        if (bannedIds.some((id) => String(id) === uid)) {
+          return json({ error: 'You have been removed from this auction' }, 403);
+        }
+
+        // User must be an actual human participant with an assigned team.
+        const participant = players.find(
+          (p) => p && String(p.id || p.userId || '') === uid
+        );
+
+        if (
+          !participant ||
+          participant.isBot ||
+          uid.startsWith('bot_') ||
+          !participant.team
+        ) {
+          return json({ error: 'Only auction participants can join voice chat' }, 403);
+        }
+
+        // Give each auction its own private LiveKit room.
+        const voiceRoomName = `crickauction-${roomId}`;
+
+        const token = await createLiveKitToken({
+          apiKey: env.LIVEKIT_API_KEY,
+          apiSecret: env.LIVEKIT_API_SECRET,
+          identity: uid,
+          roomName: voiceRoomName,
+          displayName: participant.name || firebaseUser.displayName || 'Manager',
+        });
+
+        return json(
+          {
+            token,
+            serverUrl: env.LIVEKIT_URL,
+            roomName: voiceRoomName,
+          },
+          200,
+          { 'Cache-Control': 'no-store, private' }
+        );
+      }
 
       // --- 1. Public Rooms Directory & Stats Consolidated (Edge-Cached 15s) ---
       if (request.method === 'GET' && path === '/api/public-rooms') {
