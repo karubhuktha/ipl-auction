@@ -221,6 +221,16 @@ const AuctionRoom = () => {
 
    const configuredBidTimer = toFiniteNumber(currentAuction?.settings?.bidTimer, 10);
    const isTimerPaused = displayAuctionState?.status === 'paused';
+   useEffect(() => {
+   if (isTimerPaused) {
+      backgroundAudio.current?.play().catch(() => {});
+   } else {
+      backgroundAudio.current?.pause();
+      if (backgroundAudio.current) {
+         backgroundAudio.current.currentTime = 0;
+      }
+   }
+}, [isTimerPaused]);
 
    // Real-time team ratings calculated entirely in browser memory (0 DB / infra cost)
    const liveTeamRatings = useMemo(() => {
@@ -380,6 +390,25 @@ const AuctionRoom = () => {
    const lastSpokenPlayerIdRef = useRef(null);
    const lastSpokenBidRef = useRef(0);
    const lastSpokenStatusRef = useRef(null);
+
+   const entryAudio = useRef(null);
+   const backgroundAudio = useRef(null);
+   const lastMusicPlayerIdRef = useRef(null);
+
+
+ useEffect(() => {
+   entryAudio.current = new Audio('/Entry.mp3');
+   backgroundAudio.current = new Audio('/Background.mp3');
+
+   entryAudio.current.volume = 0.7;
+   backgroundAudio.current.volume = 0.3;
+   backgroundAudio.current.loop = true;
+
+   return () => {
+      entryAudio.current?.pause();
+      backgroundAudio.current?.pause();
+   };
+}, []);
 
    // Indian currency speech formatter
    const formatPriceForSpeech = (amount) => {

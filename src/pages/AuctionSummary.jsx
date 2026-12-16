@@ -325,6 +325,22 @@ const AuctionSummary = () => {
     return () => { isMounted = false; };
   }, [id, server, serverReady, summaryReloadKey]);
 
+
+  // Play entry music after auction completion
+useEffect(() => {
+    const entryMusic = new Audio('/Entry.mp3');
+
+    entryMusic.volume = 0.7;
+    entryMusic.loop = true;
+
+    entryMusic.play().catch(() => {});
+
+    return () => {
+        entryMusic.pause();
+        entryMusic.currentTime = 0;
+    };
+}, []);
+
   const activeAuction = (currentAuction && currentAuction.id === id) ? currentAuction : dbAuction;
   const activeTeams = (roomTeams && roomTeams.length > 0 && currentAuction?.id === id) ? roomTeams : dbTeams;
 

@@ -220,6 +220,21 @@ const Lobby = () => {
   }, [id, user?.uid, joinAuction, server, serverReady]);
 
   useEffect(() => {
+    if (currentAuction?.status !== 'waiting') return;
+
+    const entryMusic = new Audio('/Entry.mp3');
+    entryMusic.volume = 0.7;
+    entryMusic.loop = true;
+
+    entryMusic.play().catch(() => {});
+
+    return () => {
+        entryMusic.pause();
+        entryMusic.currentTime = 0;
+    };
+}, [currentAuction?.status]);
+
+  useEffect(() => {
     if (!serverReady) return;
     if (currentAuction?.status === 'active') {
       navigate(withServerParam(`/auction/${id}`, server), { replace: true });
