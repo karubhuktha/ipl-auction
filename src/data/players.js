@@ -267,7 +267,7 @@ export const IPL_PLAYERS = [
       "runs": 192,
       "sr": 110.34
     },
-    "rating": 68
+    "rating": 69
   },
   {
     "id": "p_116",
@@ -4114,7 +4114,7 @@ export const IPL_PLAYERS = [
       "sr": 173.25,
       "hs": "85*"
     },
-    "rating": 66
+    "rating": 71
   },
   {
     "id": "p_364",

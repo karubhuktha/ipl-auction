@@ -584,8 +584,12 @@ const AuctionRoom = () => {
    }, []);
 
    const isAdmin = isSoloVsBots || currentAuction?.hostId === user?.uid;
-   const currentBid = displayAuctionState?.currentBid || 0;
+   const currentBid = toFiniteNumber(displayAuctionState?.currentBid, 0);
+
+   // Show base price until the first bid is placed.
+   const displayBidAmount = currentBid > 0 ? currentBid: toFiniteNumber(currentPlayer?.basePrice, 0);
    const nextBidAmount = getNextBidAmount(currentPlayer, currentBid);
+
    const playerCategories = useMemo(() => {
       const soldIds = new Set();
       const soldWithBids = {};
@@ -1602,13 +1606,18 @@ const AuctionRoom = () => {
                   })()}
 
                   {/* 4. Current Bid & Timer Row */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 mt-1 sm:mt-2 xl:mt-4">
-                     <div className="text-left min-w-0 flex-1">
-                        <span className="text-[8px] sm:text-[9px] xl:text-[10px] font-black text-gray-500 uppercase tracking-widest block mb-0.5 sm:mb-1">Current Bid</span>
-                        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                           <span className="text-xl xs:text-2xl sm:text-lg sm:text-xl xl:text-3xl font-extrabold text-white leading-none whitespace-nowrap">
-                              {displayAuctionState?.currentBid == null ? '—' : `₹${formatCrores(displayAuctionState.currentBid)} Cr`}
-                           </span>
+                 <div className="flex flex-wrap items-center justify-between gap-3 mt-1 sm:mt-2 xl:mt-4">
+   <div className="text-left min-w-0 flex-1">
+      <span className="text-[8px] sm:text-[9px] xl:text-[10px] font-black text-gray-500 uppercase tracking-widest block mb-0.5 sm:mb-1">
+         {displayAuctionState?.currentBid == null || displayAuctionState.currentBid === 0? 'Base Price': 'Current Bid'}
+      </span>
+
+      <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+         <span className="text-xl xs:text-2xl sm:text-lg sm:text-xl xl:text-3xl font-extrabold text-white leading-none whitespace-nowrap">
+            ₹{formatCrores(
+               displayAuctionState?.currentBid > 0? displayAuctionState.currentBid: currentPlayer?.basePrice ?? 0
+            )} Cr
+         </span>
                            {displayAuctionState?.highBidderTeamId ? (() => {
                               const bidderTeam = TEAMS.find(t => t.id === displayAuctionState.highBidderTeamId);
                               const shortName = bidderTeam?.id || displayAuctionState.highBidderTeamId;
