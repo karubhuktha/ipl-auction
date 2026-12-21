@@ -61,6 +61,7 @@ import {
   getSquadConstraintError,
   getStartDisposition,
   mapRoomPlayers,
+  normalizeSquad,
   mergeRoomPlayer,
   MIN_TEAMS_TO_START,
   resolveDisconnectAction,
@@ -69,11 +70,17 @@ import {
 } from '../lib/auctionRules';
 import {
   transactAdvance,
+  transactFirebaseAdvance,
+  transactFirebaseFinalization,
   transactBid,
   transactRoomPlayersSale,
   transactSale,
   transactTeamSale,
 } from '../lib/auctionTransactions';
+import {
+  chooseFirebaseNextPlayer, firebasePlayerOrder, lotRecordMatches, newFirebaseLot,
+  ownedPlayerIds, reconcileFirebaseRoom, reconcileFirebaseTeam, runReadyFirebaseRoomTransaction,
+} from '../lib/firebaseAuctionControl';
 import { createServerSessionTracker } from '../lib/serverSessions';
 import {
   DEFAULT_AUCTION_SERVER,
@@ -479,7 +486,7 @@ export const AuctionProvider = ({ children }) => {
     try {
       const rtdbRoomRef = ref(rtdb, `auctions/${roomId}/room`);
       const liveRef = ref(rtdb, `auctions/${roomId}/live`);
-      const [roomSnap, liveSnap] = await Promise.all([get(rtdbRoomRef), get(liveRef)]);
+      const [roomSnap, liveSnap, orderSnap] = await Promise.all([get(rtdbRoomRef), get(liveRef), get(ref(rtdb, `auctions/${roomId}/playerOrder`))]);
       if (!roomSnap.exists()) throw new Error('Room not found!');
 
       let roomData = roomSnap.val();
@@ -506,10 +513,9 @@ export const AuctionProvider = ({ children }) => {
         throw new Error(`Add at least ${MIN_TEAMS_TO_START} teams to start the auction.`);
       }
 
-      let playerOrder =
-        Array.isArray(roomData.playerOrder) && roomData.playerOrder.length > 0
-          ? roomData.playerOrder
-          : generatePlayerOrder(roomData.auctionType || 'mega');
+      let playerOrder = (orderSnap.exists() || roomData.playerOrder)
+        ? firebasePlayerOrder({ room: roomData, playerOrder: orderSnap.val() })
+        : generatePlayerOrder(roomData.auctionType || 'mega');
       if (playerOrder.length === 0) {
         throw new Error('No players available for this auction.');
       }
@@ -558,17 +564,12 @@ export const AuctionProvider = ({ children }) => {
         await updateRtdb(rtdbRoomRef, { isSoloBotRoom: true });
       }
 
-      const firstPlayer = IPL_PLAYERS[playerOrder[0]];
+      const firstPlayer = disposition === 'resume'
+        ? chooseFirebaseNextPlayer({ ...(await get(ref(rtdb, `auctions/${roomId}`))).val(), playerOrder })
+        : IPL_PLAYERS[playerOrder[0]];
       if (!firstPlayer) throw new Error('No players available for this auction.');
 
-      await set(liveRef, {
-        playerId: firstPlayer.id,
-        currentBid: 0,
-        highBidderId: '',
-        highBidderName: 'No Bids',
-        timerEndsAt: getSyncedTime() + 15000,
-        status: 'bidding'
-      });
+      await set(liveRef, newFirebaseLot(null, firstPlayer.id, getSyncedTime(), 15));
 
       try {
         await set(ref(rtdb, `auctions/${roomId}/playerOrder`), playerOrder);
@@ -604,7 +605,43 @@ export const AuctionProvider = ({ children }) => {
     }
   }, [getSyncedTime, handleFirebaseError]);
 
-  const endPlayerAuction = useCallback(async (roomId) => {
+  const advanceFirebaseLot = useCallback(async (roomId, server, settledLive) => {
+    const dbInstance = getRtdb(server);
+    const rootRef = ref(dbInstance, `auctions/${roomId}`);
+    const snapshot = await get(rootRef);
+    const state = snapshot.val();
+    const live = state?.live;
+    if (state?.room?.status !== 'active' || !live ||
+        live.playerId !== settledLive.playerId ||
+        (live.lotVersion ?? 0) !== (settledLive.lotVersion ?? 0) ||
+        !['sold', 'unsold'].includes(live.status) ||
+        !lotRecordMatches(state.messages?.[`lot_${live.playerId}`], live)) return false;
+    if (state.room.hostId === user?.uid) {
+      const result = await runReadyFirebaseRoomTransaction(rootRef, current =>
+        current?.room?.hostId === user.uid
+          ? transactFirebaseAdvance(current, { settledLive, now: getSyncedTime() }) : undefined,
+      { subscribe: onValue, transact: runTransactionRtdb });
+      const completed = result.committed && result.snapshot.val()?.live?.status === 'completed';
+      if (completed) await onDisconnect(ref(dbInstance, `auctions/${roomId}/live`)).cancel().catch(() => {});
+      return completed;
+    }
+    const next = chooseFirebaseNextPlayer(state);
+    const liveRef = ref(dbInstance, `auctions/${roomId}/live`);
+    const result = await runTransactionRtdb(liveRef, value => transactAdvance(value, {
+      currentPlayerId: live.playerId,
+      expectedLotVersion: live.lotVersion ?? 0,
+      nextPlayerId: next?.id,
+      reauctionSet: next?.reauction ? next.queueGroup : undefined,
+      timerEndsAt: getSyncedTime() + (state.room.settings?.bidTimer || 10) * 1000,
+    }));
+    if (!result.committed || next) return false;
+    // Only the client that actually claims completion may finalize.
+    await onDisconnect(liveRef).cancel().catch(() => {});
+    await updateRtdb(ref(dbInstance, `auctions/${roomId}/room`), { status: 'completed' });
+    return true;
+  }, [getSyncedTime, user?.uid]);
+
+  const endPlayerAuction = useCallback(async (roomId, quick = false) => {
     if (isLocalRoom(roomId, currentAuction?.server)) {
       const live = currentAuction?.currentAuction || currentAuction?.currentLot;
       if (live && (live.status === 'sold' || live.status === 'unsold')) {
@@ -620,7 +657,9 @@ export const AuctionProvider = ({ children }) => {
     endingPlayerRef.current = true;
 
     try {
-      const liveRef = ref(rtdb, `auctions/${roomId}/live`);
+      const server = normalizeServer(currentAuction?.server || getActiveServer());
+      const rtdbInstance = getRtdb(server);
+      const liveRef = ref(rtdbInstance, `auctions/${roomId}/live`);
       
       // Use RTDB transaction to atomically claim the "end" action. It aborts if
       // a new bid extended the timer, or another client already finalized.
@@ -642,6 +681,10 @@ export const AuctionProvider = ({ children }) => {
         }
       }
 
+      if (auctionState.lotPlayerId && auctionState.lotPlayerId !== auctionState.playerId) {
+        endingPlayerRef.current = false;
+        return;
+      }
       const isSold = auctionState.status === 'sold';
       const targetPlayerId = auctionState.playerId || auctionState.id || currentAuction?.currentAuction?.playerId || IPL_PLAYERS[0]?.id;
       const player = IPL_PLAYERS.find(p => p.id === targetPlayerId);
@@ -654,15 +697,46 @@ export const AuctionProvider = ({ children }) => {
       let committedSquadCount = 0;
       let teamDocId = null;
 
-      // ── Bug Fix 5: Single get(room) call — eliminates TOCTOU window and halves RTDB reads ──
-      // Fetch room data once up front; reuse for both player-update and player-order logic.
-      const rtdbRoomSnap = await get(ref(rtdb, `auctions/${roomId}/room`));
-      const roomData = rtdbRoomSnap.exists() ? rtdbRoomSnap.val() : {};
+      const rootSnapshot = await get(ref(rtdbInstance, `auctions/${roomId}`));
+      const state = rootSnapshot.val() || {};
+      const roomData = state.room || {};
       const initialBudget = toFiniteNumber(roomData.settings?.budget, 120.0);
+      const originalRecord = state.messages?.[`lot_${targetPlayerId}`];
+      const alreadySettled = lotRecordMatches(originalRecord, auctionState);
+      if (state.live?.playerId !== targetPlayerId ||
+          (state.live?.lotVersion ?? 0) !== (auctionState.lotVersion ?? 0)) {
+        endingPlayerRef.current = false;
+        return;
+      }
 
-      if (isSold) {
+      if (roomData.hostId === user?.uid) {
+        const settlementRef = ref(rtdbInstance, `auctions/${roomId}`);
+        const settlement = await runReadyFirebaseRoomTransaction(settlementRef, value =>
+          transactFirebaseFinalization(value, {
+            lot: auctionState, player, roomId, teamName: teamDetails?.name, now: getSyncedTime(),
+          }), { subscribe: onValue, transact: runTransactionRtdb });
+
+        // A transaction may legitimately abort because another client already
+        // settled the same lot. Confirm the durable record rather than silently
+        // scheduling an advance that would be rejected by its settlement gate.
+        if (!settlement.committed) {
+          const latest = (await get(settlementRef)).val();
+          const sameLot = latest?.live?.playerId === targetPlayerId &&
+            (latest.live.lotVersion ?? 0) === (auctionState.lotVersion ?? 0);
+          if (!sameLot || latest?.room?.status !== 'active') {
+            endingPlayerRef.current = false;
+            return;
+          }
+          if (!lotRecordMatches(latest.messages?.[`lot_${targetPlayerId}`], auctionState)) {
+            throw new Error(`Firebase sale settlement did not commit for ${targetPlayerId}; recovery will retry`);
+          }
+        }
+      } else {
+      const otherOwner = Object.values(state.teams || {}).some(t => t?.userId !== auctionState.highBidderId &&
+        ownedPlayerIds({ teams: { t } }).has(targetPlayerId));
+      if (isSold && !alreadySettled && !otherOwner) {
         teamDocId = `${roomId}_${auctionState.highBidderId}`;
-        const teamRef = ref(rtdb, `auctions/${roomId}/teams/${teamDocId}`);
+        const teamRef = ref(rtdbInstance, `auctions/${roomId}/teams/${teamDocId}`);
 
         // Update team squad and purse atomically using transaction to prevent stale snapshot overwrites
         const teamTx = await runTransactionRtdb(teamRef, (currentTeam) =>
@@ -684,7 +758,7 @@ export const AuctionProvider = ({ children }) => {
         }
 
         // Monotonically update room.players spent & squadCount via transaction
-        const roomRef = ref(rtdb, `auctions/${roomId}/room`);
+        const roomRef = ref(rtdbInstance, `auctions/${roomId}/room`);
         await runTransactionRtdb(roomRef, (currentRoom) =>
           transactRoomPlayersSale(currentRoom, {
             winnerId: auctionState.highBidderId,
@@ -696,15 +770,16 @@ export const AuctionProvider = ({ children }) => {
 
       // Check if system message for this lot already exists before writing to prevent duplicate logs or UI jitter
       const lotMsgKey = `lot_${targetPlayerId}`;
-      const msgRef = ref(rtdb, `auctions/${roomId}/messages/${lotMsgKey}`);
-      const existingMsgSnap = await get(msgRef);
-      if (!existingMsgSnap.exists()) {
-        await set(msgRef, {
+      const msgRef = ref(rtdbInstance, `auctions/${roomId}/messages/${lotMsgKey}`);
+      await runTransactionRtdb(msgRef, existing => {
+        if (lotRecordMatches(existing, auctionState) || (existing?.lotVersion ?? 0) > (auctionState.lotVersion ?? 0)) return;
+        return {
+          lotVersion: auctionState.lotVersion ?? 0,
           userId: 'system',
           userName: 'System',
-          text: logText,
-          type: isSold ? 'sold_card' : 'log',
-          metadata: isSold ? {
+          text: otherOwner ? `${playerNameStr} already belongs to a team; duplicate sale skipped` : logText,
+          type: isSold && !otherOwner ? 'sold_card' : 'log',
+          metadata: isSold && !otherOwner ? {
             playerId: targetPlayerId,
             teamId: auctionState.highBidderTeamId,
             bid: auctionState.currentBid,
@@ -712,73 +787,24 @@ export const AuctionProvider = ({ children }) => {
             buyerName: auctionState.highBidderName
           } : null,
           timestamp: serverTimestampRtdb()
-        });
+        };
+      });
+
       }
 
-      const waitTime = isSold ? 5000 : 2000;
+      const waitTime = quick ? (isSold ? 1500 : 1000) : (isSold ? 5000 : 2000);
 
-      // Player order from the single room snapshot already fetched above
-      let playerOrder = roomData.playerOrder;
-      if (!playerOrder) {
-        const orderSnap = await get(ref(rtdb, `auctions/${roomId}/playerOrder`));
-        if (orderSnap.exists()) playerOrder = orderSnap.val();
-      }
-
-      // ── Bug Fix 2: Always release endingPlayerRef via finally inside the timeout callback ──
-      // Previously, component unmount before timeout fired left the ref stuck at true forever.
       const advanceToNextPlayer = async () => {
         try {
-          const roomStatus = roomData.status || currentAuction?.status || 'active';
-          if (roomStatus !== 'active') return;
-
-          const settings = roomData.settings;
-          const currentPlayerId = targetPlayerId;
-          const order = playerOrder || Array.from({ length: IPL_PLAYERS.length }, (_, i) => i);
-          const currentPlayerIndexInOrder = order.findIndex(idx => IPL_PLAYERS[idx] && IPL_PLAYERS[idx].id === currentPlayerId);
-          const nextIndexInOrder = currentPlayerIndexInOrder !== -1 ? order[currentPlayerIndexInOrder + 1] : order[0];
-
-          if (nextIndexInOrder !== undefined && IPL_PLAYERS[nextIndexInOrder]) {
-            const nextPlayer = IPL_PLAYERS[nextIndexInOrder];
-            // Atomic advance: aborts if another client already advanced or started bidding on the next player
-            await runTransactionRtdb(liveRef, (currentLive) =>
-              transactAdvance(currentLive, {
-                currentPlayerId,
-                nextPlayerId: nextPlayer.id,
-                timerEndsAt: getSyncedTime() + (settings?.bidTimer || 10) * 1000,
-              }),
-            );
-          } else {
-            const server = normalizeServer(currentAuction?.server || getActiveServer());
-            const rtdbInstance = getRtdb(server);
-            // 1. Cancel onDisconnect so a connection drop does not auto-pause an ending auction.
-            await onDisconnect(ref(rtdbInstance, `auctions/${roomId}/live`)).cancel().catch(() => {});
-            // 2. Mark the room completed (authoritative status, triggers redirect to /summary).
-            await updateRtdb(ref(rtdbInstance, `auctions/${roomId}/room`), { status: 'completed' });
-            // 3. Mark the lot completed (or paused as fallback if deployed database rules haven't whitelisted 'completed' yet)
-            //    so pending timers/transactions abort cleanly without blocking completion.
-            try {
-              await updateRtdb(ref(rtdbInstance, `auctions/${roomId}/live`), { status: 'completed' });
-            } catch {
-              try {
-                await updateRtdb(ref(rtdbInstance, `auctions/${roomId}/live`), { status: 'paused' });
-              } catch {}
-            }
-            // 4. Persist the completed room. Keep the RTDB copy if this failed:
-            //    AuctionSummary can still reconstruct the result from it.
-            const persisted = await flushAuctionToFirestore(roomId, server);
-
-            if (persisted) {
-              setTimeout(async () => {
-                try {
-                  await remove(ref(rtdbInstance, `auctions/${roomId}`));
-                } catch {
-                  // Best-effort cleanup: the room may already be gone.
-                }
-              }, 30000);
-            }
+          const completed = await advanceFirebaseLot(roomId, server, auctionState);
+          if (completed && await flushAuctionToFirestore(roomId, server)) {
+            setTimeout(async () => {
+              try { await remove(ref(rtdbInstance, `auctions/${roomId}`)); } catch {}
+            }, 30000);
           }
+        } catch (err) {
+          console.warn('[auction] advance failed', err);
         } finally {
-          // Always release the lock — even if any async step above throws or component unmounts
           endingPlayerRef.current = false;
         }
       };
@@ -789,7 +815,7 @@ export const AuctionProvider = ({ children }) => {
       handleFirebaseError(err);
       endingPlayerRef.current = false;
     }
-  }, [getSyncedTime, flushAuctionToFirestore]);
+  }, [getSyncedTime, flushAuctionToFirestore, advanceFirebaseLot, currentAuction?.server, user?.uid]);
 
   // Ref guards against duplicate fast-forward / pass actions
   const isSimulatingRef = React.useRef(false);
@@ -860,6 +886,7 @@ export const AuctionProvider = ({ children }) => {
     isSimulatingRef.current = true;
     endingPlayerRef.current = true;
 
+    let delegatedSettlement = false;
     try {
       const server = normalizeServer(currentAuction?.server || getActiveServer());
       const rtdbInstance = getRtdb(server);
@@ -872,34 +899,14 @@ export const AuctionProvider = ({ children }) => {
 
       // If already resolved (sold/unsold), passing advances immediately to next lot
       if (live.status === 'sold' || live.status === 'unsold') {
-        const roomSnap = await get(roomRef);
-        const room = roomSnap.exists() ? roomSnap.val() : {};
-        const order = room.playerOrder || Array.from({ length: IPL_PLAYERS.length }, (_, i) => i);
-        const currentPlayerId = live.playerId;
-        const curIdx = order.findIndex((idx) => IPL_PLAYERS[idx] && IPL_PLAYERS[idx].id === currentPlayerId);
-        const nextIdx = curIdx !== -1 ? order[curIdx + 1] : order[0];
-
-        if (nextIdx !== undefined && IPL_PLAYERS[nextIdx]) {
-          const nextPlayer = IPL_PLAYERS[nextIdx];
-          const now = getSyncedTime();
-          await runTransactionRtdb(liveRef, (currentLive) =>
-            transactAdvance(currentLive, {
-              currentPlayerId,
-              nextPlayerId: nextPlayer.id,
-              timerEndsAt: now + (room.settings?.bidTimer || 10) * 1000,
-            }),
-          );
-        } else {
-          await updateRtdb(roomRef, { status: 'completed' });
-          await updateRtdb(liveRef, { status: 'completed' });
+        if (await advanceFirebaseLot(roomId, server, live)) {
           await flushAuctionToFirestore(roomId, server);
         }
+        endingPlayerRef.current = false;
         return;
       }
 
-      if (live.status !== 'bidding') return;
-
-
+      if (live.status !== 'bidding' || (live.lotPlayerId && live.lotPlayerId !== live.playerId)) return;
 
       const player = IPL_PLAYERS.find((p) => p.id === live.playerId);
       if (!player) return;
@@ -910,6 +917,7 @@ export const AuctionProvider = ({ children }) => {
       ]);
       const room = roomSnap.exists() ? roomSnap.val() : {};
       const allTeams = teamsSnap.exists() ? Object.values(teamsSnap.val()) : [];
+      if (ownedPlayerIds({ teams: allTeams }).has(player.id)) return;
 
       const initialBudget = toFiniteNumber(room.settings?.budget, 120.0);
       const squadLimit = toFiniteNumber(room.squadLimit, 25);
@@ -967,118 +975,39 @@ export const AuctionProvider = ({ children }) => {
         }
       }
 
-      const teamDetails = TEAMS.find((t) => t.id === winnerTeamId);
-      const buyerDisplayName = teamDetails?.name || winnerName;
-
-      if (isSold) {
-        const winnerDocKey = `${roomId}_${winnerId}`;
-        const teamRef = ref(rtdbInstance, `auctions/${roomId}/teams/${winnerDocKey}`);
-        const teamTx = await runTransactionRtdb(teamRef, (currentTeam) =>
-          transactTeamSale(currentTeam, {
-            roomId,
-            playerId: player.id,
-            bid: finalBid,
-            winnerId,
-            winnerTeamId,
-            winnerName: buyerDisplayName,
-            initialBudget,
-          }),
-        );
-
-        const committedTeam = teamTx?.snapshot?.val();
-        const committedTotalSpent = toFiniteNumber(committedTeam?.spent, 0);
-        const committedSquadCount = Array.isArray(committedTeam?.squad) ? committedTeam.squad.length : 0;
-
-        await runTransactionRtdb(roomRef, (currentRoom) =>
-          transactRoomPlayersSale(currentRoom, {
-            winnerId,
-            totalSpent: committedTotalSpent,
-            squadCount: committedSquadCount,
-          }),
-        );
-
-        await set(liveRef, {
-          ...live,
-          status: 'sold',
+      // Claim the exact lot before any roster write. An intervening bid or
+      // console player-ID edit invalidates this pass decision.
+      const result = await runTransactionRtdb(liveRef, current => {
+        if (!current || current.status !== 'bidding' ||
+            current.playerId !== live.playerId ||
+            (current.lotVersion ?? 0) !== (live.lotVersion ?? 0) ||
+            current.currentBid !== live.currentBid ||
+            current.highBidderId !== live.highBidderId ||
+            current.timerEndsAt !== live.timerEndsAt) return;
+        return {
+          ...current,
+          status: isSold ? 'sold' : 'unsold',
           currentBid: finalBid,
           highBidderId: winnerId,
-          highBidderName: buyerDisplayName,
+          highBidderName: winnerName || 'No Bids',
           highBidderTeamId: winnerTeamId,
           timerEndsAt: now,
-        });
-
-        const lotMsgKey = `lot_${player.id}`;
-        await set(ref(rtdbInstance, `auctions/${roomId}/messages/${lotMsgKey}`), {
-          userId: 'system',
-          userName: 'System',
-          text: `${player.name} SOLD to ${buyerDisplayName} for \u20b9${finalBid} Cr`,
-          type: 'sold_card',
-          metadata: {
-            playerId: player.id,
-            teamId: winnerTeamId,
-            bid: finalBid,
-            buyerId: winnerId,
-            buyerName: buyerDisplayName,
-          },
-          timestamp: serverTimestampRtdb(),
-        });
-      } else {
-        await set(liveRef, {
-          ...live,
-          status: 'unsold',
-          currentBid: 0,
-          highBidderId: '',
-          highBidderName: 'No Bids',
-          highBidderTeamId: '',
-          timerEndsAt: now,
-        });
-
-        const lotMsgKey = `lot_${player.id}`;
-        await set(ref(rtdbInstance, `auctions/${roomId}/messages/${lotMsgKey}`), {
-          userId: 'system',
-          userName: 'System',
-          text: `${player.name} went unsold`,
-          type: 'log',
-          timestamp: serverTimestampRtdb(),
-        });
+        };
+      });
+      if (result.committed) {
+        endingPlayerRef.current = false;
+        await endPlayerAuction(roomId, true);
+        delegatedSettlement = true;
       }
-
-      // Quick advance after 1.5s on sold or 1s on unsold
-      const order = room.playerOrder || Array.from({ length: IPL_PLAYERS.length }, (_, i) => i);
-      const curIdx = order.findIndex((idx) => IPL_PLAYERS[idx] && IPL_PLAYERS[idx].id === player.id);
-      const nextIdx = curIdx !== -1 ? order[curIdx + 1] : order[0];
-
-      setTimeout(async () => {
-        try {
-          if (nextIdx !== undefined && IPL_PLAYERS[nextIdx]) {
-            const nextPlayer = IPL_PLAYERS[nextIdx];
-            const advanceNow = getSyncedTime();
-            await runTransactionRtdb(liveRef, (currentLive) =>
-              transactAdvance(currentLive, {
-                currentPlayerId: player.id,
-                nextPlayerId: nextPlayer.id,
-                timerEndsAt: advanceNow + (room.settings?.bidTimer || 10) * 1000,
-              }),
-            );
-          } else {
-            await updateRtdb(roomRef, { status: 'completed' });
-            await updateRtdb(liveRef, { status: 'completed' });
-            await flushAuctionToFirestore(roomId, server);
-          }
-        } catch (advErr) {
-          console.warn('[auction] passCurrentLot auto-advance non-fatal error', advErr);
-        } finally {
-          endingPlayerRef.current = false;
-        }
-      }, isSold ? 1500 : 1000);
 
     } catch (err) {
       console.error('[auction] passCurrentLot error', err);
       endingPlayerRef.current = false;
     } finally {
       isSimulatingRef.current = false;
+      if (!delegatedSettlement) endingPlayerRef.current = false;
     }
-  }, [user?.uid, getSyncedTime, currentAuction?.server, flushAuctionToFirestore]);
+  }, [user?.uid, getSyncedTime, currentAuction?.server, flushAuctionToFirestore, advanceFirebaseLot, endPlayerAuction]);
 
   // Backward-compatible alias
   const skipCurrentPlayerSolo = passCurrentLot;
@@ -1177,10 +1106,10 @@ export const AuctionProvider = ({ children }) => {
       const roomRef = ref(rtdb, `auctions/${roomId}/room`);
       const teamsRef = ref(rtdb, `auctions/${roomId}/teams`);
 
-      const [liveSnap, roomSnap, teamsSnap] = await Promise.all([
-        get(liveRef),
-        get(roomRef),
-        get(teamsRef),
+      const [liveSnap, roomSnap, teamsSnap, messagesSnap, orderSnap] = await Promise.all([
+        get(liveRef), get(roomRef), get(teamsRef),
+        get(ref(rtdb, `auctions/${roomId}/messages`)),
+        get(ref(rtdb, `auctions/${roomId}/playerOrder`)),
       ]);
 
       if (!roomSnap.exists()) return;
@@ -1195,14 +1124,21 @@ export const AuctionProvider = ({ children }) => {
         return;
       }
 
-      const order = room.playerOrder || Array.from({ length: IPL_PLAYERS.length }, (_, i) => i);
+      const records = messagesSnap.val() || {};
+      const owned = ownedPlayerIds({ teams: teamsVal });
+      const pool = firebasePlayerOrder({ room, playerOrder: orderSnap.val() });
       const currentPlayerId = live?.playerId;
-      const currentIdx = order.findIndex((idx) => IPL_PLAYERS[idx] && IPL_PLAYERS[idx].id === currentPlayerId);
+      const order = pool.filter(i => !owned.has(IPL_PLAYERS[i].id) &&
+        (!records[`lot_${IPL_PLAYERS[i].id}`] || records[`lot_${IPL_PLAYERS[i].id}`].type === 'sold_card'));
+      const activeLive = live?.status === 'bidding' && !owned.has(currentPlayerId) &&
+        (!live.lotPlayerId || live.lotPlayerId === currentPlayerId) ? live : null;
+      const currentIdx = order.findIndex(i => IPL_PLAYERS[i].id === currentPlayerId);
+      if (activeLive && currentIdx >= 0) order.splice(currentIdx, 1);
 
       const { simulatedTeams } = simulateRemainingAuction({
         playerOrder: order,
-        currentPlayerIndex: currentIdx !== -1 ? currentIdx : 0,
-        currentLive: live,
+        currentPlayerIndex: -1,
+        currentLive: activeLive,
         humanUserId: user?.uid,
         humanTeamId: team?.teamId,
         teams: allTeams,
@@ -1252,23 +1188,24 @@ export const AuctionProvider = ({ children }) => {
 
     const roomId = currentAuction.id;
     let timer = null;
-    let attempts = 0;
+    let cancelled = false;
     const attempt = () => {
       timer = setTimeout(async () => {
-        attempts += 1;
+        if (cancelled) return;
         try {
           await endPlayerAuction(roomId);
         } catch (err) {
           console.warn('[auction] Finalized lot recovery failed', err);
         }
-        // A transient failure must not leave the lot stuck; a state change
-        // (advance/completion) unmounts this effect and clears the retry.
-        if (attempts < 3) attempt();
+        // Keep recovering until the lot advances or the host leaves the room.
+        // A temporarily cold Firebase parent cache or network failure must not
+        // permanently strand a sold player after a fixed number of attempts.
+        if (!cancelled) attempt();
       }, delay);
     };
     attempt();
-    return () => clearTimeout(timer);
-  }, [currentAuction?.id, currentAuction?.server, liveLotStatus, endPlayerAuction]);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [currentAuction?.id, currentAuction?.server, currentAuction?.currentAuction?.playerId, currentAuction?.currentAuction?.lotVersion, liveLotStatus, endPlayerAuction]);
 
   const joinRoomDb = useCallback(async (roomId, userId, playerDetails, serverHint) => {
     if (isLocalRoom(roomId, serverHint)) {
@@ -1862,6 +1799,36 @@ export const AuctionProvider = ({ children }) => {
     };
 
     // Set presence status on connect/disconnect
+    let reconcileTimer = null;
+    let reconciling = false;
+    let reconciliationPending = false;
+    const requestFirebaseReconcile = () => {
+      if (!alive || !socketConnected || currentRoomData?.hostId !== userId ||
+          currentRoomData?.status !== 'active') return;
+      if (reconciling) { reconciliationPending = true; return; }
+      if (reconcileTimer != null) return;
+      reconcileTimer = schedule(async () => {
+        reconcileTimer = null;
+        if (!alive || !socketConnected) return;
+        reconciling = true;
+        try {
+          const roomRef = ref(roomRtdb, `auctions/${auctionId}`);
+          // A transaction retries against concurrent Firebase console edits and
+          // sale writes instead of writing a stale copy of the room.
+          await runReadyFirebaseRoomTransaction(roomRef, current =>
+            current?.room?.hostId === userId ? reconcileFirebaseRoom(current, getSyncedTime()) : undefined,
+          { subscribe: onValue, transact: runTransactionRtdb });
+        } catch (err) {
+          console.warn('[auction] Firebase reconciliation failed', err);
+        } finally {
+          reconciling = false;
+          if (reconciliationPending) {
+            reconciliationPending = false;
+            requestFirebaseReconcile();
+          }
+        }
+      }, 120);
+    };
     const unsubConnected = onValue(connectedRef, async (snap) => {
       socketConnected = snap.val() === true;
       if (snap.val() === true) {
@@ -1885,6 +1852,7 @@ export const AuctionProvider = ({ children }) => {
         disconnectPauseArmed = false;
         armedLotId = null;
         syncDisconnectPause();
+        requestFirebaseReconcile();
       } else {
         disconnectPauseArmed = false;
         armedLotId = null;
@@ -1911,7 +1879,7 @@ export const AuctionProvider = ({ children }) => {
     const checkAndSet = () => {
       if (currentRoomData) {
         // Map presence data to players array
-        const playersWithPresence = (currentRoomData.players || []).map(p => ({
+        const playersWithPresence = mapRoomPlayers(currentRoomData.players, p => ({
           ...p,
           isOnline: !!currentPresences[p.id]?.online,
           lastSeen: currentPresences[p.id]?.lastSeen || null
@@ -1990,6 +1958,10 @@ export const AuctionProvider = ({ children }) => {
     let didFallbackFetch = false;
     let didTeamsFallback = false;
 
+    const unsubOrder = onValue(ref(roomRtdb, `auctions/${auctionId}/playerOrder`), () => {
+      requestFirebaseReconcile();
+    }, handleFirebaseError);
+
     const unsubAuction = onValue(ref(roomRtdb, `auctions/${auctionId}/room`), async (snapshot) => {
       if (snapshot.exists()) {
         const data = snapshot.val();
@@ -2010,6 +1982,7 @@ export const AuctionProvider = ({ children }) => {
           }).catch(() => {});
         }
         currentRoomData = data;
+        requestFirebaseReconcile();
         checkAndSet();
         checkLoaded();
       } else if (!didFallbackFetch) {
@@ -2058,7 +2031,11 @@ export const AuctionProvider = ({ children }) => {
     });
 
     const unsubLive = onValue(ref(roomRtdb, `auctions/${auctionId}/live`), (snapshot) => {
+      const previous = currentRtdbData;
       currentRtdbData = snapshot.val();
+      if (previous?.playerId !== currentRtdbData?.playerId ||
+          currentRtdbData?.lotPlayerId !== currentRtdbData?.playerId ||
+          previous?.status !== currentRtdbData?.status) requestFirebaseReconcile();
       checkAndSet();
     }, (error) => {
       handleFirebaseError(error);
@@ -2069,7 +2046,7 @@ export const AuctionProvider = ({ children }) => {
     const teamsMap = new Map();
 
     const syncTeams = () => {
-      const teamsArr = Array.from(teamsMap.values());
+      const teamsArr = Array.from(teamsMap.values()).map(t => ({ ...(currentRoomData ? reconcileFirebaseTeam(t, toFiniteNumber(currentRoomData.settings?.budget, 120)) : t), squad: normalizeSquad(t.squad) }));
       setRoomTeams(teamsArr);
       if (userId) {
         const myTeam = teamsArr.find(t => t.id === `${auctionId}_${userId}` || t.userId === userId);
@@ -2087,6 +2064,7 @@ export const AuctionProvider = ({ children }) => {
       if (t) {
         teamsMap.set(snapshot.key, { id: `${auctionId}_${t.userId}`, ...t });
         syncTeams();
+        requestFirebaseReconcile();
       }
     }, (error) => {
       setLoading(false);
@@ -2099,6 +2077,7 @@ export const AuctionProvider = ({ children }) => {
       if (t) {
         teamsMap.set(snapshot.key, { id: `${auctionId}_${t.userId}`, ...t });
         syncTeams();
+        requestFirebaseReconcile();
       }
     }, (error) => {
       handleFirebaseError(error);
@@ -2108,6 +2087,7 @@ export const AuctionProvider = ({ children }) => {
       if (!alive) return;
       teamsMap.delete(snapshot.key);
       syncTeams();
+      requestFirebaseReconcile();
     }, (error) => {
       handleFirebaseError(error);
     });
@@ -2173,6 +2153,7 @@ export const AuctionProvider = ({ children }) => {
     const msgQuery = queryRtdb(ref(roomRtdb, `auctions/${auctionId}/messages`), orderByChild('timestamp'), limitToLast(25));
     const unsubMessages = onValue(msgQuery, (snapshot) => {
       messagesLoaded = true;
+      requestFirebaseReconcile();
       if (snapshot.exists()) {
         const msgs = [];
         snapshot.forEach(child => {
@@ -2215,6 +2196,7 @@ export const AuctionProvider = ({ children }) => {
       unsubConnected();
       unsubPresence();
       unsubAuction();
+      unsubOrder();
       unsubLive();
       unsubTeamAdded();
       unsubTeamChanged();
@@ -2298,10 +2280,12 @@ export const AuctionProvider = ({ children }) => {
     } else {
       const teamDocId = `${currentAuction.id}_${user.uid}`;
       try {
-        const teamSnap = await get(ref(rtdb, `auctions/${currentAuction.id}/teams/${teamDocId}`));
-        if (teamSnap.exists()) authoritativeTeam = teamSnap.val();
-      } catch {
-        // Offline/read failure: the live transaction still enforces the purse.
+        const teamsSnap = await get(ref(rtdb, `auctions/${currentAuction.id}/teams`));
+        const teams = teamsSnap.val() || {};
+        if (ownedPlayerIds({ teams }).has(currentPlayerId)) throw new Error('Player already belongs to a team');
+        if (teams[teamDocId]) authoritativeTeam = reconcileFirebaseTeam(teams[teamDocId], toFiniteNumber(currentAuction.settings?.budget, 120));
+      } catch (err) {
+        throw new Error(err?.message || 'Could not verify the current Firebase squad');
       }
     }
 
@@ -2446,7 +2430,15 @@ export const AuctionProvider = ({ children }) => {
 
     if (!user || !currentAuction || currentAuction.hostId !== user.uid) return;
     
-    const liveRef = ref(rtdb, `auctions/${roomId}/live`);
+    const roomRtdb = getRtdb(normalizeServer(currentAuction.server || getActiveServer()));
+    const liveRef = ref(roomRtdb, `auctions/${roomId}/live`);
+    try {
+      await runReadyFirebaseRoomTransaction(ref(roomRtdb, `auctions/${roomId}`), current =>
+        current?.room?.hostId === user.uid ? reconcileFirebaseRoom(current, getSyncedTime()) : undefined,
+      { subscribe: onValue, transact: runTransactionRtdb });
+    } catch (err) {
+      console.warn('[auction] Firebase reconciliation before resume failed', err);
+    }
     const now = getSyncedTime();
 
     // Only resume if currently paused; restore remainingMs (minimum 2s)
@@ -2468,7 +2460,7 @@ export const AuctionProvider = ({ children }) => {
 
     if (!tx.committed) return;
 
-    const msgRef = ref(rtdb, `auctions/${roomId}/messages`);
+    const msgRef = ref(roomRtdb, `auctions/${roomId}/messages`);
     await push(msgRef, {
       userId: 'system',
       userName: 'System',
@@ -2547,6 +2539,7 @@ export const AuctionProvider = ({ children }) => {
     await runTransactionRtdb(liveRef, (currentData) => {
       if (!currentData) return currentData;
       if (currentData.status !== 'bidding') return; // abort
+      if (currentData.lotPlayerId && currentData.lotPlayerId !== currentData.playerId) return;
       // A delayed bot decision must never bid on the lot that replaced it.
       if (expectedPlayerId && currentData.playerId !== expectedPlayerId) return;
       if (currentData.highBidderId === botUserId) return; // abort

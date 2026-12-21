@@ -45,6 +45,7 @@ import { SERVER_LOCAL, withServerParam } from '../lib/auctionServers';
 import { isLocalRoom } from '../lib/localAuctionEngine';
 import useDocumentTitle from '../hooks/useDocumentTitle';
 import { getNextBidAmount } from '../lib/auctionRules';
+import { firebasePlayerCategories, groupFirebaseUpcomingPlayers } from '../lib/firebaseAuctionControl';
 import {
    computeTeamSpent,
    countOverseas,
@@ -619,7 +620,13 @@ const AuctionRoom = () => {
    const displayBidAmount = currentBid > 0 ? currentBid: toFiniteNumber(currentPlayer?.basePrice, 0);
    const nextBidAmount = getNextBidAmount(currentPlayer, currentBid);
 
+   // Queue display follows the confirmed Firebase lot, not an optimistic bid.
+   const queueLive = isSoloVsBots ? displayAuctionState : currentAuction?.currentAuction;
+   const queueCurrentId = ['bidding', 'paused'].includes(queueLive?.status) ? queueLive.playerId : null;
    const playerCategories = useMemo(() => {
+      if (!isSoloVsBots) return firebasePlayerCategories({
+         room: currentAuction, teams: roomTeams, live: queueLive, messages,
+      });
       const soldIds = new Set();
       const soldWithBids = {};
       roomTeams.forEach(t => {
@@ -650,8 +657,9 @@ const AuctionRoom = () => {
       });
 
       return { upcoming, sold, unsold };
-   }, [currentAuction?.playerOrder, displayAuctionState?.playerId, roomTeams]);
+   }, [currentAuction?.playerOrder, currentAuction?.closedLotIds, currentAuction?.reauctionQueue, currentAuction?.interruptedLots, currentAuction?.auctionType, queueLive?.playerId, queueLive?.status, queueLive?.reauctionSet, roomTeams, messages, isSoloVsBots]);
 
+   const queueNextId = playerCategories.upcoming.find(p => p.id !== queueCurrentId)?.id;
    const filteredPlayers = useMemo(() => {
       let players = [];
       if (activeOverlayTab === 'upcoming') players = playerCategories.upcoming;
@@ -669,15 +677,16 @@ const AuctionRoom = () => {
    }, [activeOverlayTab, playerCategories, searchQuery]);
 
    const groupedUpcomingPlayers = useMemo(() => {
-      if (activeOverlayTab !== 'upcoming') return null;
+      if (activeOverlayTab !== 'upcoming') return [];
+      if (!isSoloVsBots) return groupFirebaseUpcomingPlayers(filteredPlayers, queueLive);
       const groups = {};
       filteredPlayers.forEach(p => {
-         const setName = p.set || 'General Pool';
+         const setName = p.queueGroup || p.set || 'General Pool';
          if (!groups[setName]) groups[setName] = [];
          groups[setName].push(p);
       });
-      return groups;
-   }, [activeOverlayTab, filteredPlayers]);
+      return Object.entries(groups).map(([setName, players]) => ({ key: setName, setName, players }));
+   }, [activeOverlayTab, filteredPlayers, isSoloVsBots, queueLive?.playerId, queueLive?.status]);
 
    useEffect(() => {
       if (!serverReady || !id || !user?.uid) return;
@@ -1904,7 +1913,8 @@ const AuctionRoom = () => {
                                        else timeAgo = `${Math.floor(diffSec / 3600)}h ago`;
                                     }
 
-                                    if (isSold) {
+                                    const released = !isSoloVsBots && isSold && playerCategories.upcoming.some(p => p.id === msg.metadata.playerId && p.reauction);
+                                    if (isSold && !released) {
                                        return (
                                           <motion.div
                                              key={`log-${msg.id || index}`}
@@ -1919,7 +1929,9 @@ const AuctionRoom = () => {
 
                                     const text = msg.text || '';
                                     let displayText = text;
-                                    if (text.includes('PAUSED')) {
+                                    if (released) {
+                                       displayText = `${IPL_PLAYERS.find(p => p.id === msg.metadata.playerId)?.name || 'Player'} released — queued for re-auction`;
+                                    } else if (text.includes('PAUSED')) {
                                        displayText = 'Auction paused by Admin';
                                     } else if (text.includes('RESUMED')) {
                                        displayText = 'Auction resumed by Admin';
@@ -2055,8 +2067,8 @@ const AuctionRoom = () => {
                            </div>
                         ) : activeOverlayTab === 'upcoming' ? (
                            <div className="space-y-8 sm:space-y-12">
-                              {Object.entries(groupedUpcomingPlayers || {}).map(([setName, players]) => (
-                                 <div key={setName} className="space-y-4 sm:space-y-6">
+                              {groupedUpcomingPlayers.map(({ key, setName, players }) => (
+                                 <div key={key} className="space-y-4 sm:space-y-6">
                                     <div className="flex items-center gap-4 sm:gap-6">
                                        <div className="h-px flex-1 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
                                        <h3 className="text-xs sm:text-sm font-pixel text-white uppercase tracking-widest bg-white/5 px-4 sm:px-6 py-1.5 sm:py-2 rounded-full border border-white/10 whitespace-nowrap">
@@ -2066,7 +2078,7 @@ const AuctionRoom = () => {
                                     </div>
                                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2.5 sm:gap-3 md:gap-4">
                                        {players.map(p => (
-                                          <div key={p.id} className="bg-white/5 border border-white/5 p-2.5 sm:p-3 rounded-2xl hover:bg-white/10 transition-all group flex flex-col justify-between">
+                                          <div key={p.id} className={`bg-white/5 border ${!isSoloVsBots && p.id === queueCurrentId ? 'border-emerald-400/70' : 'border-white/5'} p-2.5 sm:p-3 rounded-2xl hover:bg-white/10 transition-all group flex flex-col justify-between`}>
                                              <div>
                                                 <div className="w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-white/10 rounded-xl sm:rounded-2xl overflow-hidden mb-2 sm:mb-3 border border-white/10 group-hover:scale-105 transition-transform mx-auto">
                                                    <img src={p.image} className="w-full h-full object-contain" alt={p.name} />
@@ -2075,6 +2087,9 @@ const AuctionRoom = () => {
                                                    <h5 className="text-[11px] sm:text-xs font-black truncate mb-0.5 leading-tight">{p.name}</h5>
                                                    <div className="flex items-center justify-center gap-1.5 mb-2">
                                                       <span className="text-[8px] font-bold text-gray-400 uppercase bg-white/5 px-1.5 py-0.5 rounded">{p.role}</span>
+                                                      {p.reauction && <span className="text-[8px] font-bold text-amber-300 uppercase">Re-auction</span>}
+                                                      {!isSoloVsBots && p.id === queueCurrentId && <span className="text-[8px] font-bold text-emerald-300 uppercase">{queueLive?.status === 'paused' ? 'Paused' : 'Live'}</span>}
+                                                      {!isSoloVsBots && p.id === queueNextId && <span className="text-[8px] font-bold text-sky-300 uppercase">Next</span>}
                                                    </div>
                                                 </div>
                                              </div>
